@@ -156,39 +156,39 @@ public sealed partial class MainViewModel : ObservableObject
         if (download.Status != DownloadStatus.Pending)
             return;
 
-            download.Status = DownloadStatus.Downloading;
-            download.Progress = 0;
+        download.Status = DownloadStatus.Downloading;
+        download.Progress = 0;
         SelectedDownload = download;
 
         try
         {
             bool success = await FFMpegService.RunAsync(download.GetRequest(),
                                                         download.ReportConsole,
-                                                                download.CurrentTimeNotifier,
-                                                                download.TotalTimeNotifier,
-                                                                download.ProgressNotifier,
-                                                                cancellationToken);
+                                                        download.CurrentTimeNotifier,
+                                                        download.TotalTimeNotifier,
+                                                        download.ProgressNotifier,
+                                                        cancellationToken);
 
-                    if (success)
-                    {
+            if (success)
+            {
                 download.Status = DownloadStatus.Completed;
-                    }
-                    else if (cancellationToken.IsCancellationRequested)
-                    {
+            }
+            else if (cancellationToken.IsCancellationRequested)
+            {
                 download.Status = DownloadStatus.Paused;
-                    }
-                    else
-                    {
+            }
+            else
+            {
                 download.Status = DownloadStatus.Failed;
-                    }
-                }
-                catch (Exception exception)
-                {
+            }
+        }
+        catch (Exception exception)
+        {
             download.Status = DownloadStatus.Failed;
             // TODO: Afficher un message d'erreur à l'utilisateur.
             Debug.WriteLine($"Erreur lors du téléchargement de {download.Url} : {exception.Message}");
         }
-        }
+    }
 
     private bool CanStartQueue() => !IsQueueRunning && Downloads.Any(d => d.Status == DownloadStatus.Pending);
 

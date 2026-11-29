@@ -392,18 +392,18 @@
 
                     <Grid>
                         <!-- Contenu du terminal -->
-                    <avalonEdit:TextEditor x:Name="FFMpegConsole"
-                                           IsReadOnly="True"
-                                       FontFamily="Consolas"
-                                       FontSize="12"
-                                           Padding="12,0,0,0"
-                                 Background="Transparent"
-                                           Foreground="#D1D5DB"
-                                           WordWrap="False"
+                        <avalonEdit:TextEditor x:Name="FFMpegConsole"
+                                               IsReadOnly="True"
+                                               FontFamily="Consolas"
+                                               FontSize="12"
+                                               Padding="12,0,0,0"
+                                               Background="Transparent"
+                                               Foreground="#D1D5DB"
+                                               WordWrap="False"
                                                ScrollViewer.ScrollChanged="OnFFMpegConsoleScrollChanged"
-                                           LineNumbersForeground="AntiqueWhite"
-                                 VerticalScrollBarVisibility="Auto"
-                                           HorizontalScrollBarVisibility="Auto" />
+                                               LineNumbersForeground="AntiqueWhite"
+                                               VerticalScrollBarVisibility="Auto"
+                                               HorizontalScrollBarVisibility="Auto" />
 
                         <!-- Aller en bas -->
                         <Button x:Name="ScrollConsoleToEnd"
@@ -475,10 +475,6 @@
 
             </StackPanel>
         </Border>
-
-        <ui:ContentDialogHost x:Name="RootContentDialogHost"
-                              Grid.RowSpan="2"
-                              Panel.ZIndex="1" />
     </Grid>
 
 </ui:FluentWindow>

@@ -1,13 +1,10 @@
-﻿using FFMpegDownloader.Dialogs;
-using FFMpegDownloader.Interfaces;
-using FFMpegDownloader.ViewModels;
+﻿using FFMpegDownloader.ViewModels;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
-using Wpf.Ui;
 using Wpf.Ui.Controls;
 
 namespace FFMpegDownloader.Windows;
@@ -15,15 +12,11 @@ namespace FFMpegDownloader.Windows;
 public sealed partial class MainWindow : FluentWindow
 {
 
-    public MainWindow(MainViewModel mainViewModel,
-                      IFFMpegService ffmpegService,
-                      IContentDialogService dialogService)
+    public MainWindow(MainViewModel mainViewModel)
     {
         InitializeComponent();
 
         MainViewModel = mainViewModel;
-        FFMpegService = ffmpegService;
-        DialogService = dialogService;
 
         // Pour masquer le curseur dans la console, on définit la couleur du caret sur Transparent.
         FFMpegConsole.TextArea.Caret.CaretBrush = Brushes.Transparent;
@@ -32,54 +25,12 @@ public sealed partial class MainWindow : FluentWindow
         MainViewModel.SelectedDownloadChanged += OnSelectedDownloadChange;
 
         DataContext = MainViewModel;
-        DialogService.SetDialogHost(RootContentDialogHost);
         Closing += OnClosing;
-    }
-
-    protected override async void OnSourceInitialized(EventArgs e)
-    {
-        base.OnSourceInitialized(e);
-
-        bool installed = await FFMpegService.IsFFMpegInstalled();
-        if (installed)
-            return;
-
-        ContentDialog dialog = new AskToInstallFFMpegDialog();
-        ContentDialogResult result = await DialogService.ShowAsync(dialog, CancellationToken.None);
-        if (result != ContentDialogResult.Primary)
-        {
-            Close();
-            return;
-        }
-
-        CancellationTokenSource cancellationSource = new();
-
-        dialog = new FFMpegInstallingDialog(cancellationSource);
-        _ = DialogService.ShowAsync(dialog, CancellationToken.None);
-
-        installed = await FFMpegService.InstallAsync(cancellationSource.Token);
-        if (installed)
-        {
-            dialog = new FFMpegInstalledDialog();
-            await DialogService.ShowAsync(dialog, CancellationToken.None);
-            return;
-        }
-
-        if (cancellationSource.IsCancellationRequested)
-            dialog = new FFMpegInstallationCancelledDialog();
-        else
-            dialog = new FFMpegInstallationFailedDialog();
-
-        await DialogService.ShowAsync(dialog, CancellationToken.None);
-
-        Close();
     }
 
     #region Champs
 
     private readonly MainViewModel MainViewModel;
-    private readonly IFFMpegService FFMpegService;
-    private readonly IContentDialogService DialogService;
 
     #endregion
 
