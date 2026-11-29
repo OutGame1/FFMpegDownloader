@@ -4,9 +4,9 @@ namespace FFMpegDownloader.Interfaces;
 
 public interface IFFMpegService
 {
-    Task<string?> GetVersionAsync();
+    Task<bool> IsFFMpegInstalled();
 
-    Task<bool> InstallAsync();
+    Task<bool> InstallAsync(CancellationToken cancellationToken);
 
     Task<bool> RunAsync(DownloadRequest download,
                         Action<string> outputNotifier,

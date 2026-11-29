@@ -1,4 +1,5 @@
-﻿using FFMpegDownloader.Interfaces;
+﻿using FFMpegDownloader.Dialogs;
+using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.ViewModels;
 using System.ComponentModel;
 using System.Windows;
@@ -35,6 +36,45 @@ public sealed partial class MainWindow : FluentWindow
         Closing += OnClosing;
     }
 
+    protected override async void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+
+        bool installed = await FFMpegService.IsFFMpegInstalled();
+        if (installed)
+            return;
+
+        ContentDialog dialog = new AskToInstallFFMpegDialog();
+        ContentDialogResult result = await DialogService.ShowAsync(dialog, CancellationToken.None);
+        if (result != ContentDialogResult.Primary)
+        {
+            Close();
+            return;
+        }
+
+        CancellationTokenSource cancellationSource = new();
+
+        dialog = new FFMpegInstallingDialog(cancellationSource);
+        _ = DialogService.ShowAsync(dialog, CancellationToken.None);
+
+        installed = await FFMpegService.InstallAsync(cancellationSource.Token);
+        if (installed)
+        {
+            dialog = new FFMpegInstalledDialog();
+            await DialogService.ShowAsync(dialog, CancellationToken.None);
+            return;
+        }
+
+        if (cancellationSource.IsCancellationRequested)
+            dialog = new FFMpegInstallationCancelledDialog();
+        else
+            dialog = new FFMpegInstallationFailedDialog();
+
+        await DialogService.ShowAsync(dialog, CancellationToken.None);
+
+        Close();
+    }
+
     #region Champs
 
     private readonly MainViewModel MainViewModel;
@@ -55,76 +95,11 @@ public sealed partial class MainWindow : FluentWindow
 
     #endregion
 
-    public async Task InitializeAsync()
-    {
-        string? version = await FFMpegService.GetVersionAsync();
-        if (version is not null)
-            return;
-
-        ContentDialog dialog = new()
-        {
-            Title = "FFMpeg manquant",
-            Content =
-            """
-            FFMpeg n'a pas été détecté sur votre ordinateur.
-            Ce logiciel est nécessaire pour que l'application fonctionne correctement.
-            
-            Voulez-vous l'installer automatiquement ?
-            """,
-            PrimaryButtonText = "Oui",
-            CloseButtonText = "Non, fermer l'application",
-            PrimaryButtonAppearance = ControlAppearance.Success,
-            CloseButtonAppearance = ControlAppearance.Danger,
-            DefaultButton = ContentDialogButton.Primary
-        };
-
-        ContentDialogResult result = await DialogService.ShowAsync(dialog, CancellationToken.None);
-
-        if (result != ContentDialogResult.Primary)
-        {
-            Application.Current.Shutdown();
-            return;
-        }
-
-        IsEnabled = false;
-        bool installed = await FFMpegService.InstallAsync();
-        IsEnabled = true;
-
-        if (installed)
-        {
-            dialog = new()
-            {
-                Title = "Installation terminée",
-                Content =
-                """
-                FFMpeg a été installé.
-                
-                Veuillez redémarrer l'application pour actualiser les variables d'environnement.
-                """,
-                CloseButtonText = "OK",
-                CloseButtonAppearance = ControlAppearance.Info,
-                DefaultButton = ContentDialogButton.Close
-            };
-        }
-        else
-        {
-            dialog = new()
-            {
-                Title = "Erreur",
-                Content = "L'installation de FFMpeg a échoué.",
-                CloseButtonText = "OK",
-                CloseButtonAppearance = ControlAppearance.Info,
-                DefaultButton = ContentDialogButton.Close
-            };
-        }
-
-        await DialogService.ShowAsync(dialog, CancellationToken.None);
-
-        Application.Current.Shutdown();
-    }
-
     private async void OnClosing(object? sender, CancelEventArgs e)
     {
+        if (!MainViewModel.IsQueueRunning)
+            return;
+
         e.Cancel = true;
 
         Closing -= OnClosing;

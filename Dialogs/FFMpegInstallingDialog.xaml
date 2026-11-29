@@ -1,0 +1,27 @@
+﻿<ui:ContentDialog xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                  x:Class="FFMpegDownloader.Dialogs.FFMpegInstallingDialog"
+                  mc:Ignorable="d"
+                  d:DataContext="{d:DesignInstance Type={x:Type ui:ContentDialog}}"
+                  Style="{StaticResource {x:Type ui:ContentDialog}}"
+                  Title="Installation de FFMpeg"
+                  CloseButtonText="Annuler"
+                  CloseButtonAppearance="Danger"
+                  DefaultButton="Close">
+
+    <StackPanel Orientation="Vertical"
+                VerticalAlignment="Center">
+
+        <TextBlock VerticalAlignment="Center"
+                   TextWrapping="Wrap"
+                   Text="Téléchargement et installation de FFMpeg en cours..." />
+
+        <ui:ProgressRing IsIndeterminate="True"
+                         Width="32"
+                         Height="32"
+                         Margin="0,16,0,0" />
+    </StackPanel>
+</ui:ContentDialog>

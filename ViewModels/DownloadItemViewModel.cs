@@ -6,7 +6,7 @@ using System.Text;
 
 namespace FFMpegDownloader.ViewModels;
 
-public partial class DownloadItemViewModel : ObservableObject
+public sealed partial class DownloadItemViewModel : ObservableObject
 {
 
     public DownloadItemViewModel(string url,

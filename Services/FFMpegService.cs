@@ -1,7 +1,6 @@
 ﻿using FFMpegCore;
 using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Models;
-using System.ComponentModel;
 using System.Diagnostics;
 using static FFMpegDownloader.Helpers.StringHelper;
 
@@ -9,7 +8,7 @@ namespace FFMpegDownloader.Services;
 
 public sealed class FFMpegService : IFFMpegService
 {
-    public async Task<string?> GetVersionAsync()
+    public async Task<bool> IsFFMpegInstalled()
     {
         try
         {
@@ -20,37 +19,24 @@ public sealed class FFMpegService : IFFMpegService
                     FileName = "ffmpeg",
                     Arguments = "-version",
                     UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true
+                    CreateNoWindow = true
                 }
             };
 
             process.Start();
 
-            Task<string> outputTask = process.StandardOutput.ReadToEndAsync();
-            Task<string> errorTask = process.StandardError.ReadToEndAsync();
-
             await process.WaitForExitAsync();
 
-            string output = await outputTask;
-            string error = await errorTask;
-
-            if (process.ExitCode != 0)
-                return null;
-
-            // Première ligne : ffmpeg version X.X.X ...
-            return new([.. output.TakeWhile(c => c != Lf)]);
+            return process.ExitCode == 0;
         }
-        catch (Exception ex) when (ex is Win32Exception
-                                      or InvalidOperationException)
+        catch
         {
             // FFMpeg absent ou impossible à exécuter.
-            return null;
+            return false;
         }
     }
 
-    public async Task<bool> InstallAsync()
+    public async Task<bool> InstallAsync(CancellationToken cancellationToken)
     {
         try
         {
@@ -59,14 +45,14 @@ public sealed class FFMpegService : IFFMpegService
                 StartInfo = new ProcessStartInfo
                 {
                     FileName = "winget",
-                    Arguments = "install --id Gyan.FFmpeg.Essentials --exact --accept-package-agreements --accept-source-agreements",
+                    Arguments = "install --id Gyan.FFmpeg.Essentials -e --accept-package-agreements --accept-source-agreements",
                     UseShellExecute = true,
-                    CreateNoWindow = false
+                    WindowStyle = ProcessWindowStyle.Hidden
                 }
             };
 
             process.Start();
-            await process.WaitForExitAsync();
+            await process.WaitForExitAsync(cancellationToken);
 
             // winget error --input -1978335189
             // 0x8a15002b : APPINSTALLER_CLI_ERROR_UPDATE_NOT_APPLICABLE
@@ -74,11 +60,16 @@ public sealed class FFMpegService : IFFMpegService
 
             return process.ExitCode == 0 || process.ExitCode == -1978335189;
         }
-        catch (Exception ex) when (ex is Win32Exception
-                                      or InvalidOperationException)
+        catch (OperationCanceledException)
         {
-            return false;
+            Debug.WriteLine("Installation de FFMpeg annulée par l'utilisateur.");
         }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Erreur lors de l'installation de FFMpeg via winget : {ex.Message}.");
+        }
+
+        return false;
     }
 
     public async Task<bool> RunAsync(DownloadRequest download,

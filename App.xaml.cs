@@ -11,44 +11,42 @@ namespace FFMpegDownloader;
 
 public sealed partial class App : Application
 {
-    private readonly IHost _host;
+
+    private readonly IHost Host;
 
     public App()
     {
-        _host = Host.CreateDefaultBuilder()
-            .ConfigureServices((context, services) =>
-            {
-                services.AddSingleton<MainViewModel>()
-                        .AddSingleton<MainWindow>()
-                        .AddSingleton<AdvancedOptionsViewModel>()
-                        .AddTransient<AdvancedOptionsWindow>()
-                        .AddTransient<CurlImportViewModel>()
-                        .AddTransient<CurlImportWindow>()
-                        .AddSingleton<IFFMpegService, FFMpegService>()
-                        .AddSingleton<ICurlParserService, CurlParserService>()
-                        .AddSingleton<IContentDialogService, ContentDialogService>();
-            })
-            .Build();
+        HostBuilder hostBuilder = new();
+
+        Host = hostBuilder.ConfigureDefaults(null)
+                          .ConfigureServices(ConfigureServices)
+                          .Build();
+
+        Host.Start();
     }
 
-    protected override async void OnStartup(StartupEventArgs e)
+    private void ConfigureServices(HostBuilderContext context, IServiceCollection services)
     {
-        await _host.StartAsync();
+        // Windows
+        services.AddSingleton<MainWindow>()
+                .AddTransient<AdvancedOptionsWindow>()
+                .AddTransient<CurlImportWindow>();
 
-        MainWindow mainWindow = _host.Services.GetRequiredService<MainWindow>();
-        MainWindow = mainWindow;
-        mainWindow.Show();
+        // ViewModels
+        services.AddSingleton<MainViewModel>()
+                .AddSingleton<AdvancedOptionsViewModel>()
+                .AddTransient<CurlImportViewModel>();
 
-        await mainWindow.InitializeAsync();
+        // Services
+        services.AddSingleton<IFFMpegService, FFMpegService>()
+                .AddSingleton<ICurlParserService, CurlParserService>()
+                .AddSingleton<IContentDialogService, ContentDialogService>();
+    }
 
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        MainWindow = Host.Services.GetRequiredService<MainWindow>();
+        MainWindow.Show();
         base.OnStartup(e);
-    }
-
-    protected override async void OnExit(ExitEventArgs e)
-    {
-        await _host.StopAsync();
-        _host.Dispose();
-
-        base.OnExit(e);
     }
 }
