@@ -1,4 +1,5 @@
-﻿using FFMpegDownloader.ViewModels;
+﻿using FFMpegDownloader.Enums;
+using FFMpegDownloader.ViewModels;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -93,10 +94,19 @@ public sealed partial class MainWindow : FluentWindow
         }
 
         FFMpegConsole.Text = newDownload.SubscribeConsole(OnConsoleTextReceived);
-        if (newDownload.IsDownloading)
-            FFMpegConsole.ScrollToEnd();
-        else
-            FFMpegConsole.ScrollToVerticalOffset(newDownload.HistoryVerticalOffset);
+
+        switch (newDownload.Status)
+        {
+            case DownloadStatus.Analyzing:
+                // Ne fait rien, car l'analyse ne produit pas de sortie console.
+                break;
+            case DownloadStatus.Downloading:
+                FFMpegConsole.ScrollToEnd();
+                break;
+            default:
+                FFMpegConsole.ScrollToVerticalOffset(newDownload.HistoryVerticalOffset);
+                break;
+        }
     }
 
     private void OnScrollConsoleToEndClick(object sender, RoutedEventArgs e)

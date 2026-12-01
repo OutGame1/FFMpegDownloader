@@ -1,6 +1,5 @@
 ﻿using FFMpegCore;
 using FFMpegDownloader.Interfaces;
-using FFMpegDownloader.Models;
 using System.IO;
 using static FFMpegDownloader.Helpers.StringHelper;
 
@@ -10,46 +9,42 @@ public sealed class FFMpegService : IFFMpegService
 {
     static FFMpegService()
     {
-
         GlobalFFOptions.Configure(options =>
         {
-#if DEBUG
-            options.BinaryFolder = Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\Dependencies\ffmpeg");
-#else
-        options.BinaryFolder = Path.Combine(AppContext.BaseDirectory, "ffmpeg");
-#endif
+            options.BinaryFolder = Path.Combine(AppContext.BaseDirectory, "ffmpeg");
         });
     }
 
-    public async Task<bool> RunAsync(DownloadRequest download,
-                                     Action<string> outputNotifier,
-                                     IProgress<TimeSpan> currentTimeNotifier,
-                                     IProgress<TimeSpan> totalTimeNotifier,
-                                     IProgress<double> progressNotifier,
-                                     CancellationToken cancellationToken = default)
+    public Task<IMediaAnalysis> AnalyseAsync(IDownloadRequest download,
+                                             CancellationToken cancellationToken)
     {
         string headersArgument = $"-headers {BuildHeadersString(download.Options.Headers)}";
 
-        IMediaAnalysis mediaAnalysis = await FFProbe.AnalyseAsync(
-            download.Url,
+        return FFProbe.AnalyseAsync(
+            uri: download.Url,
             customArguments: headersArgument,
             cancellationToken: cancellationToken);
+    }
 
-        totalTimeNotifier.Report(mediaAnalysis.Duration);
+    public async Task<bool> DownloadAsync(IMediaAnalysis analysis,
+                                          IDownloadRequest download,
+                                          CancellationToken cancellationToken)
+    {
+        string headersArgument = $"-headers {BuildHeadersString(download.Options.Headers)}";
 
         FFMpegArgumentProcessor processor = FFMpegArguments
             .FromUrlInput(download.Url, options => options.WithCustomArgument(headersArgument))
             .OutputToFile(download.OutputPath, overwrite: true, options => options
                 .CopyStreams()
-                .WithMetadata("title", download.Options.Title)
-                .WithMetadata("artist", download.Options.Artist)
-                .WithMetadata("album", download.Options.Album)
-                .WithMetadata("date", download.Options.Date)
-                .WithMetadata("genre", download.Options.Genre)
-                .WithMetadata("comment", download.Options.Comment))
-            .NotifyOnStandardError(outputNotifier)
-            .NotifyOnProgress(currentTimeNotifier)
-            .NotifyOnPercentageProgress(progressNotifier, mediaAnalysis.Duration);
+                .WithMetadata(TitleMetadataKey, download.Options.Title)
+                .WithMetadata(ArtistMetadataKey, download.Options.Artist)
+                .WithMetadata(AlbumMetadataKey, download.Options.Album)
+                .WithMetadata(DateMetadataKey, download.Options.Date)
+                .WithMetadata(GenreMetadataKey, download.Options.Genre)
+                .WithMetadata(CommentMetadataKey, download.Options.Comment))
+            .NotifyOnStandardError(download.ReportConsole)
+            .NotifyOnProgress(download.CurrentTimeNotifier)
+            .NotifyOnPercentageProgress(download.ProgressNotifier, analysis.Duration);
 
         FFMpegResult result = await processor.ProcessAsynchronously(
             cancellationToken: cancellationToken);

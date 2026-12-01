@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FFMpegCore;
 using FFMpegDownloader.Enums;
 using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Models;
@@ -156,31 +157,29 @@ public sealed partial class MainViewModel : ObservableObject
         if (download.Status != DownloadStatus.Pending)
             return;
 
-        download.Status = DownloadStatus.Downloading;
-        download.Progress = 0;
-        SelectedDownload = download;
-
         try
         {
-            bool success = await FFMpegService.RunAsync(download.GetRequest(),
-                                                        download.ReportConsole,
-                                                        download.CurrentTimeNotifier,
-                                                        download.TotalTimeNotifier,
-                                                        download.ProgressNotifier,
-                                                        cancellationToken);
+            download.Status = DownloadStatus.Analyzing;
+            download.Progress = 0;
+            download.ClearConsole();
+            SelectedDownload = download;
+
+            IMediaAnalysis analysis = await FFMpegService.AnalyseAsync(download,
+                                                                       cancellationToken);
+
+            download.TotalTime = analysis.Duration;
+            download.Status = DownloadStatus.Downloading;
+
+            bool success = await FFMpegService.DownloadAsync(analysis,
+                                                             download,
+                                                             cancellationToken);
 
             if (success)
-            {
                 download.Status = DownloadStatus.Completed;
-            }
             else if (cancellationToken.IsCancellationRequested)
-            {
                 download.Status = DownloadStatus.Paused;
-            }
             else
-            {
                 download.Status = DownloadStatus.Failed;
-            }
         }
         catch (Exception exception)
         {
@@ -224,6 +223,25 @@ public sealed partial class MainViewModel : ObservableObject
             AddExtension = true,
             FileName = Path.GetFileName(OutputPath)
         };
+
+        // TODO à revoir
+        if (Uri.TryCreate(VideoUrl, UriKind.Absolute, out Uri? uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+        {
+            string extension = Path.GetExtension(uri.AbsolutePath).TrimStart('.');
+
+            switch (extension)
+            {
+                case "mp4":
+                    dialog.FilterIndex = 2;
+                    dialog.DefaultExt = "mp4";
+                    break;
+                default:
+                    dialog.FilterIndex = 1;
+                    dialog.DefaultExt = "mkv";
+                    break;
+            }
+        }
 
         if (dialog.ShowDialog() == true)
         {

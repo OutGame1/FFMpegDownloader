@@ -303,6 +303,17 @@
                                                 Value="#343A44" />
                                     </DataTrigger>
 
+                                    <!-- Analyse -->
+                                    <DataTrigger Binding="{Binding Status}"
+                                                 Value="{x:Static enums:DownloadStatus.Analyzing}">
+                                        <Setter TargetName="StatusIndicator"
+                                                Property="Background"
+                                                Value="#D4A843" />
+                                        <Setter TargetName="StatusBadge"
+                                                Property="Background"
+                                                Value="#59451D" />
+                                    </DataTrigger>
+
                                     <!-- En cours -->
                                     <DataTrigger Binding="{Binding Status}"
                                                  Value="{x:Static enums:DownloadStatus.Downloading}">
@@ -396,7 +407,7 @@
                                                IsReadOnly="True"
                                                FontFamily="Consolas"
                                                FontSize="12"
-                                               Padding="12,0,0,0"
+                                               Padding="12"
                                                Background="Transparent"
                                                Foreground="#D1D5DB"
                                                WordWrap="False"

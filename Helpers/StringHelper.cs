@@ -7,7 +7,6 @@ public static class StringHelper
 
     #region Constantes
 
-    public const char Lf = '\n';
     public const string CrLf = "\r\n";
     public const char Antislash = '\\';
     public const char DblQuote = '"';
@@ -17,6 +16,12 @@ public static class StringHelper
     public const string CacheControlHeader = "cache-control";
     public const string PragmaHeader = "pragma";
     public const string NoCacheHeaderValue = "no-cache";
+    public const string TitleMetadataKey = "title";
+    public const string ArtistMetadataKey = "artist";
+    public const string AlbumMetadataKey = "album";
+    public const string DateMetadataKey = "date";
+    public const string GenreMetadataKey = "genre";
+    public const string CommentMetadataKey = "comment";
 
     #endregion
 

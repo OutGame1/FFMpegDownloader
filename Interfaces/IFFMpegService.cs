@@ -1,13 +1,13 @@
-﻿using FFMpegDownloader.Models;
+﻿using FFMpegCore;
 
 namespace FFMpegDownloader.Interfaces;
 
 public interface IFFMpegService
 {
-    Task<bool> RunAsync(DownloadRequest download,
-                        Action<string> outputNotifier,
-                        IProgress<TimeSpan> currentTimeNotifier,
-                        IProgress<TimeSpan> totalTimeNotifier,
-                        IProgress<double> progressNotifier,
-                        CancellationToken cancellationToken = default);
+    Task<IMediaAnalysis> AnalyseAsync(IDownloadRequest download,
+                                      CancellationToken cancellationToken);
+
+    Task<bool> DownloadAsync(IMediaAnalysis analysis,
+                             IDownloadRequest download,
+                             CancellationToken cancellationToken);
 }

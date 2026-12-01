@@ -1,12 +1,13 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using FFMpegDownloader.Enums;
+using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Models;
 using System.IO;
 using System.Text;
 
 namespace FFMpegDownloader.ViewModels;
 
-public sealed partial class DownloadItemViewModel : ObservableObject
+public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadRequest
 {
 
     public DownloadItemViewModel(string url,
@@ -18,7 +19,6 @@ public sealed partial class DownloadItemViewModel : ObservableObject
         Options = options;
 
         CurrentTimeNotifier = new Progress<TimeSpan>(value => CurrentTime = value);
-        TotalTimeNotifier = new Progress<TimeSpan>(value => TotalTime = value);
         ProgressNotifier = new Progress<double>(value => Progress = value);
     }
 
@@ -66,6 +66,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject
     {
         DownloadStatus.Pending => "En attente",
         DownloadStatus.Downloading => "En cours",
+        DownloadStatus.Analyzing => "Analyse",
         DownloadStatus.Completed => "Terminé",
         DownloadStatus.Paused => "En pause",
         DownloadStatus.Failed => "Échec",
@@ -78,17 +79,15 @@ public sealed partial class DownloadItemViewModel : ObservableObject
 
     #region Notifieurs
 
-    public readonly IProgress<double> ProgressNotifier;
+    public IProgress<double> ProgressNotifier { get; }
 
-    public readonly IProgress<TimeSpan> CurrentTimeNotifier;
-
-    public readonly IProgress<TimeSpan> TotalTimeNotifier;
+    public IProgress<TimeSpan> CurrentTimeNotifier { get; }
 
     #endregion
 
     #region Événements
 
-    public event Action<string>? ConsoleChanged;
+    public event Action<string>? ConsoleNewLine;
 
     #endregion
 
@@ -106,7 +105,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject
             // Notifie le listener actuel.
             // L'appel est effectué sous verrou pour empêcher
             // un désabonnement simultané.
-            ConsoleChanged?.Invoke(line);
+            ConsoleNewLine?.Invoke(line);
         }
     }
 
@@ -114,7 +113,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject
     {
         lock (ConsoleLock)
         {
-            ConsoleChanged = listener;
+            ConsoleNewLine = listener;
             return ConsoleHistory.ToString();
         }
     }
@@ -123,7 +122,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject
     {
         lock (ConsoleLock)
         {
-            ConsoleChanged = null;
+            ConsoleNewLine = null;
         }
     }
 
@@ -135,7 +134,13 @@ public sealed partial class DownloadItemViewModel : ObservableObject
         }
     }
 
-    public DownloadRequest GetRequest() => new(Url, OutputPath, Options);
+    public void ClearConsole()
+    {
+        lock (ConsoleLock)
+        {
+            ConsoleHistory.Clear();
+        }
+    }
 
     #endregion
 

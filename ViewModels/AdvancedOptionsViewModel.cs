@@ -8,7 +8,7 @@ namespace FFMpegDownloader.ViewModels;
 public sealed partial class AdvancedOptionsViewModel : ObservableObject
 {
 
-    #region "Propriétés observables"
+    #region Propriétés observables
 
     public ObservableCollection<HttpHeaderViewModel> Headers { get; } = [];
 
