@@ -314,7 +314,7 @@
                                                 Value="#59451D" />
                                     </DataTrigger>
 
-                                    <!-- En cours -->
+                                    <!-- Téléchargement -->
                                     <DataTrigger Binding="{Binding Status}"
                                                  Value="{x:Static enums:DownloadStatus.Downloading}">
                                         <Setter TargetName="StatusIndicator"

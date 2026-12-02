@@ -65,7 +65,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     public string StatusMessage => Status switch
     {
         DownloadStatus.Pending => "En attente",
-        DownloadStatus.Downloading => "En cours",
+        DownloadStatus.Downloading => "Téléchargement",
         DownloadStatus.Analyzing => "Analyse",
         DownloadStatus.Completed => "Terminé",
         DownloadStatus.Paused => "En pause",
