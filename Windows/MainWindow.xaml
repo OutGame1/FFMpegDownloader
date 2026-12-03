@@ -240,19 +240,46 @@
                                                        VerticalAlignment="Center"
                                                        HorizontalAlignment="Left" />
 
-                                            <!-- Statut -->
-                                            <Border Grid.Row="0"
-                                                    x:Name="StatusBadge"
-                                                    Background="#343A44"
-                                                    CornerRadius="8"
-                                                    Padding="10,5"
-                                                    HorizontalAlignment="Right">
+                                            <Grid Grid.Row="0"
+                                                  HorizontalAlignment="Right">
 
-                                                <TextBlock Text="{Binding StatusMessage}"
-                                                           FontSize="12"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="#E5E7EB" />
-                                            </Border>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- Statut -->
+                                                <Border Grid.Column="0"
+                                                        x:Name="StatusBadge"
+                                                        Background="#343A44"
+                                                        CornerRadius="4"
+                                                        VerticalAlignment="Center"
+                                                        Padding="10,5">
+
+                                                    <TextBlock Text="{Binding StatusMessage}"
+                                                               FontSize="12"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="#E5E7EB" />
+                                                </Border>
+
+                                                <Button Grid.Column="1"
+                                                        Command="{Binding DataContext.DeleteDownloadCommand,
+                                                                          RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}"
+                                                        CommandParameter="{Binding}"
+                                                        Background="Transparent"
+                                                        BorderThickness="0"
+                                                        Padding="2"
+                                                        Margin="4,0,0,0"
+                                                        ToolTip="Supprimer">
+
+                                                    <ui:SymbolIcon Symbol="Delete24"
+                                                                   Width="22"
+                                                                   Height="22"
+                                                                   FontSize="20"
+                                                                   Foreground="#E06C75" />
+
+                                                </Button>
+                                            </Grid>
 
                                             <!-- URL -->
                                             <TextBlock Grid.Row="1"
@@ -486,6 +513,10 @@
 
             </StackPanel>
         </Border>
+
+        <ui:ContentDialogHost x:Name="RootContentDialogHost"
+                              Grid.RowSpan="2"
+                              Panel.ZIndex="1" />
     </Grid>
 
 </ui:FluentWindow>

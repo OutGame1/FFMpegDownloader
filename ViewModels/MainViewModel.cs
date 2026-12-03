@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FFMpegCore;
+using FFMpegDownloader.Dialogs;
 using FFMpegDownloader.Enums;
 using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Models;
@@ -11,6 +12,8 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using Wpf.Ui;
+using Wpf.Ui.Controls;
 
 namespace FFMpegDownloader.ViewModels;
 
@@ -20,11 +23,13 @@ public sealed partial class MainViewModel : ObservableObject
     public MainViewModel(IServiceProvider serviceProvider,
                          IFFMpegService ffmpegService,
                          ICurlParserService curlParserService,
+                         IContentDialogService dialogService,
                          AdvancedOptionsViewModel advancedOptionsViewModel)
     {
         ServiceProvider = serviceProvider;
         FFMpegService = ffmpegService;
         CurlParserService = curlParserService;
+        DialogService = dialogService;
         AdvancedOptionsViewModel = advancedOptionsViewModel;
 
         Downloads.CollectionChanged += (_, _) =>
@@ -39,6 +44,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IServiceProvider ServiceProvider;
     private readonly IFFMpegService FFMpegService;
     private readonly ICurlParserService CurlParserService;
+    private readonly IContentDialogService DialogService;
     private readonly AdvancedOptionsViewModel AdvancedOptionsViewModel;
     private CancellationTokenSource? QueueCancellation;
     private TaskCompletionSource? QueueCompletion;
@@ -279,6 +285,19 @@ public sealed partial class MainViewModel : ObservableObject
         {
             // TODO: Afficher un message d'erreur à l'utilisateur.
             Debug.WriteLine(exception.Message);
+        }
+    }
+
+    [RelayCommand]
+    private async Task DeleteDownload(DownloadItemViewModel download)
+    {
+        DeleteDownloadDialog dialog = new(download);
+
+        ContentDialogResult result = await DialogService.ShowAsync(dialog, CancellationToken.None);
+
+        if (result == ContentDialogResult.Primary)
+        {
+            Downloads.Remove(download);
         }
     }
 

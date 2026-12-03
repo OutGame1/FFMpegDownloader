@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Wpf.Ui;
 using Wpf.Ui.Controls;
 
 namespace FFMpegDownloader.Windows;
@@ -13,11 +14,13 @@ namespace FFMpegDownloader.Windows;
 public sealed partial class MainWindow : FluentWindow
 {
 
-    public MainWindow(MainViewModel mainViewModel)
+    public MainWindow(MainViewModel mainViewModel,
+                      IContentDialogService dialogService)
     {
         InitializeComponent();
 
         MainViewModel = mainViewModel;
+        DialogService = dialogService;
 
         // Pour masquer le curseur dans la console, on définit la couleur du caret sur Transparent.
         FFMpegConsole.TextArea.Caret.CaretBrush = Brushes.Transparent;
@@ -26,12 +29,14 @@ public sealed partial class MainWindow : FluentWindow
         MainViewModel.SelectedDownloadChanged += OnSelectedDownloadChange;
 
         DataContext = MainViewModel;
+        DialogService.SetDialogHost(RootContentDialogHost);
         Closing += OnClosing;
     }
 
     #region Champs
 
     private readonly MainViewModel MainViewModel;
+    private readonly IContentDialogService DialogService;
 
     #endregion
 
