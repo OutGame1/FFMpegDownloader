@@ -4,9 +4,9 @@ namespace FFMpegDownloader.Interfaces;
 
 public interface IDownloadRequest
 {
-    Uri Url { get; }
+    Uri Url { get; set; }
 
-    string OutputPath { get; }
+    string OutputPath { get; set; }
 
     DownloadOptions Options { get; }
 

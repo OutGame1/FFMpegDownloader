@@ -1,22 +1,30 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using FFMpegDownloader.Dialogs;
 using FFMpegDownloader.Enums;
 using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Models;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Text;
+using Wpf.Ui;
+using Wpf.Ui.Controls;
 
 namespace FFMpegDownloader.ViewModels;
 
 public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadRequest
 {
 
-    public DownloadItemViewModel(string url,
-                                 string outputPath,
-                                 DownloadOptions options)
+    public DownloadItemViewModel(MainViewModel mainViewModel,
+                                 AdvancedOptionsViewModel advancedOptionsViewModel,
+                                 IContentDialogService dialogService)
     {
-        Url = new(url);
-        OutputPath = outputPath;
-        Options = options;
+        Downloads = mainViewModel.Downloads;
+        DialogService = dialogService;
+
+        Url = new(mainViewModel.VideoUrl);
+        OutputPath = mainViewModel.OutputPath;
+        Options = advancedOptionsViewModel.CreateSnapshot();
 
         CurrentTimeNotifier = new Progress<TimeSpan>(value => CurrentTime = value);
         ProgressNotifier = new Progress<double>(value => Progress = value);
@@ -27,16 +35,24 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     private readonly Lock ConsoleLock = new();
     private readonly StringBuilder ConsoleHistory = new();
     public double HistoryVerticalOffset;
+    private readonly ObservableCollection<DownloadItemViewModel> Downloads;
+    private readonly IContentDialogService DialogService;
+
+    #endregion
+
+    #region Propriétés
+
+    public DownloadOptions Options { get; }
 
     #endregion
 
     #region Propriétés observables
 
-    public Uri Url { get; }
+    [ObservableProperty]
+    public partial Uri Url { get; set; }
 
-    public string OutputPath { get; }
-
-    public DownloadOptions Options { get; }
+    [ObservableProperty]
+    public partial string OutputPath { get; set; }
 
     [ObservableProperty]
     public partial double Progress { get; set; } = 0;
@@ -51,7 +67,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusMessage))]
-    [NotifyPropertyChangedFor(nameof(IsDownloading))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
     public partial DownloadStatus Status { get; set; } = DownloadStatus.Pending;
 
     #endregion
@@ -72,8 +88,6 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
         DownloadStatus.Failed => "Échec",
         _ => "Inconnu"
     };
-
-    public bool IsDownloading => Status == DownloadStatus.Downloading;
 
     #endregion
 
@@ -139,6 +153,27 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
         lock (ConsoleLock)
         {
             ConsoleHistory.Clear();
+        }
+    }
+
+    #endregion
+
+    #region Commandes
+
+    private bool CanDeleteDownload() =>
+        Status != DownloadStatus.Downloading &&
+        Status != DownloadStatus.Analyzing;
+
+    [RelayCommand(CanExecute = nameof(CanDeleteDownload))]
+    private async Task Delete()
+    {
+        DeleteDownloadDialog dialog = new(this);
+
+        ContentDialogResult result = await DialogService.ShowAsync(dialog, CancellationToken.None);
+
+        if (result == ContentDialogResult.Primary)
+        {
+            Downloads.Remove(this);
         }
     }
 
