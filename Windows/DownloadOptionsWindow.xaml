@@ -1,4 +1,4 @@
-﻿<ui:FluentWindow x:Class="FFMpegDownloader.Windows.AdvancedOptionsWindow"
+﻿<ui:FluentWindow x:Class="FFMpegDownloader.Windows.DownloadOptionsWindow"
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -6,7 +6,7 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:vm="clr-namespace:FFMpegDownloader.ViewModels"
                  mc:Ignorable="d"
-                 d:DataContext="{d:DesignInstance Type=vm:AdvancedOptionsViewModel}"
+                 d:DataContext="{d:DesignInstance Type=vm:DownloadOptionsViewModel}"
                  Title="Options avancées"
                  Width="960"
                  Height="640"
@@ -102,8 +102,7 @@
                                                 <Button Grid.Column="2"
                                                         Content="✕"
                                                         Height="36"
-                                                        Command="{Binding DataContext.RemoveHeaderCommand, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                                                        CommandParameter="{Binding}"
+                                                        Command="{Binding DeleteCommand}"
                                                         ToolTip="Supprimer cet en-tête" />
                                             </Grid>
                                         </DataTemplate>

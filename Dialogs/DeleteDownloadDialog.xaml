@@ -10,10 +10,11 @@
                   x:Class="FFMpegDownloader.Dialogs.DeleteDownloadDialog"
                   Title="Supprimer le téléchargement ?"
                   PrimaryButtonText="Supprimer"
+                  PrimaryButtonAppearance="Danger"
                   CloseButtonText="Annuler"
                   DefaultButton="Close">
 
-    <TextBlock Text="{Binding FileName, StringFormat=Voulez-vous vraiment supprimer « {0} » ?}"
+    <TextBlock Text="{Binding FileName, StringFormat=Voulez-vous vraiment supprimer « {0} » de la file d\'attente ?}"
                TextWrapping="Wrap" />
 
 </ui:ContentDialog>

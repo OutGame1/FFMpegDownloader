@@ -4,13 +4,14 @@ using Wpf.Ui.Controls;
 
 namespace FFMpegDownloader.Windows;
 
-public sealed partial class AdvancedOptionsWindow : FluentWindow
+public sealed partial class DownloadOptionsWindow : FluentWindow
 {
-    public AdvancedOptionsWindow(AdvancedOptionsViewModel advancedViewModel)
+    public DownloadOptionsWindow(MainWindow mainWindow,
+                                 DownloadOptionsViewModel downloadOptionsViewModel)
     {
         InitializeComponent();
-
-        DataContext = advancedViewModel;
+        Owner = mainWindow;
+        DataContext = downloadOptionsViewModel;
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e)

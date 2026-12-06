@@ -1,14 +1,12 @@
-﻿using FFMpegDownloader.Models;
+﻿namespace FFMpegDownloader.Interfaces;
 
-namespace FFMpegDownloader.Interfaces;
-
-public interface IDownloadRequest
+public interface IDownloadItem
 {
-    Uri Url { get; set; }
+    string Url { get; set; }
 
     string OutputPath { get; set; }
 
-    DownloadOptions Options { get; }
+    IDownloadOptions Options { get; }
 
     IProgress<double> ProgressNotifier { get; }
 

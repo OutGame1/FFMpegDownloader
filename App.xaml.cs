@@ -29,13 +29,14 @@ public sealed partial class App : Application
     {
         // Windows
         services.AddSingleton<MainWindow>()
-                .AddTransient<AdvancedOptionsWindow>()
+                .AddTransient<DownloadOptionsWindow>()
                 .AddTransient<CurlImportWindow>();
 
         // ViewModels
         services.AddSingleton<MainViewModel>()
-                .AddSingleton<AdvancedOptionsViewModel>()
+                .AddScoped<DownloadOptionsViewModel>()
                 .AddTransient<DownloadItemViewModel>()
+                .AddTransient<HttpHeaderViewModel>()
                 .AddTransient<CurlImportViewModel>();
 
         // Services

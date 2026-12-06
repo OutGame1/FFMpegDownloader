@@ -1,12 +1,23 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using FFMpegDownloader.Models;
+using FFMpegDownloader.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
 using System.Collections.ObjectModel;
 
 namespace FFMpegDownloader.ViewModels;
 
-public sealed partial class AdvancedOptionsViewModel : ObservableObject
+public sealed partial class DownloadOptionsViewModel : ObservableObject, IDownloadOptions
 {
+    public DownloadOptionsViewModel(IServiceProvider serviceProvider)
+    {
+        ServiceProvider = serviceProvider;
+    }
+
+    #region Champs
+
+    private readonly IServiceProvider ServiceProvider;
+
+    #endregion
 
     #region Propriétés observables
 
@@ -32,30 +43,24 @@ public sealed partial class AdvancedOptionsViewModel : ObservableObject
 
     #endregion
 
+    #region Propriétés calculées
+
+    IEnumerable<IHttpHeader> IDownloadOptions.Headers => Headers;
+
+    #endregion
+
     #region Commandes
 
     [RelayCommand]
     private void AddHeader()
     {
-        Headers.Add(new HttpHeaderViewModel());
-    }
-
-    [RelayCommand]
-    private void RemoveHeader(HttpHeaderViewModel header)
-    {
-        Headers.Remove(header);
+        HttpHeaderViewModel httpHeaderViewModel = ServiceProvider.GetRequiredService<HttpHeaderViewModel>();
+        Headers.Add(httpHeaderViewModel);
     }
 
     #endregion
 
-    public DownloadOptions CreateSnapshot() =>
-        new(Headers,
-            Title,
-            Artist,
-            Album,
-            Date,
-            Genre,
-            Comment);
+    #region Méthodes
 
     public void Reset()
     {
@@ -67,4 +72,7 @@ public sealed partial class AdvancedOptionsViewModel : ObservableObject
         Genre = string.Empty;
         Comment = string.Empty;
     }
+
+    #endregion
+
 }

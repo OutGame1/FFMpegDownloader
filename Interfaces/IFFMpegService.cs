@@ -4,10 +4,10 @@ namespace FFMpegDownloader.Interfaces;
 
 public interface IFFMpegService
 {
-    Task<IMediaAnalysis> AnalyseAsync(IDownloadRequest download,
+    Task<IMediaAnalysis> AnalyseAsync(IDownloadItem download,
                                       CancellationToken cancellationToken);
 
     Task<bool> DownloadAsync(IMediaAnalysis analysis,
-                             IDownloadRequest download,
+                             IDownloadItem download,
                              CancellationToken cancellationToken);
 }

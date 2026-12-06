@@ -15,19 +15,35 @@ public sealed class FFMpegService : IFFMpegService
         });
     }
 
-    public Task<IMediaAnalysis> AnalyseAsync(IDownloadRequest download,
+    #region Constantes
+
+    public const string IfModifiedSinceHeader = "if-modified-since";
+    public const string IfNoneMatchHeader = "if-none-match";
+    public const string CacheControlHeader = "cache-control";
+    public const string PragmaHeader = "pragma";
+    public const string NoCacheHeaderValue = "no-cache";
+    public const string TitleMetadataKey = "title";
+    public const string ArtistMetadataKey = "artist";
+    public const string AlbumMetadataKey = "album";
+    public const string DateMetadataKey = "date";
+    public const string GenreMetadataKey = "genre";
+    public const string CommentMetadataKey = "comment";
+
+    #endregion
+
+    public Task<IMediaAnalysis> AnalyseAsync(IDownloadItem download,
                                              CancellationToken cancellationToken)
     {
         string headersArgument = $"-headers {BuildHeadersString(download.Options.Headers)}";
 
         return FFProbe.AnalyseAsync(
-            uri: download.Url,
+            uri: new Uri(download.Url),
             customArguments: headersArgument,
             cancellationToken: cancellationToken);
     }
 
     public async Task<bool> DownloadAsync(IMediaAnalysis analysis,
-                                          IDownloadRequest download,
+                                          IDownloadItem download,
                                           CancellationToken cancellationToken)
     {
         string headersArgument = $"-headers {BuildHeadersString(download.Options.Headers)}";
@@ -47,13 +63,21 @@ public sealed class FFMpegService : IFFMpegService
             .NotifyOnPercentageProgress(download.ProgressNotifier, analysis.Duration);
 
         FFMpegResult result = await processor.ProcessAsynchronously(
+            throwOnError: false,
             cancellationToken: cancellationToken);
 
         return result.Success;
     }
 
-    private static string BuildHeadersString(IDictionary<string, string> headers)
+    private static string BuildHeadersString(IEnumerable<IHttpHeader> headersList)
     {
+        Dictionary<string, string> headers = headersList
+            .Where(header => !string.IsNullOrWhiteSpace(header.Name)
+                          && !string.IsNullOrWhiteSpace(header.Value))
+            .ToDictionary(header => header.Name,
+                          header => header.Value,
+                          StringComparer.OrdinalIgnoreCase);
+
         // Ajuste les en-têtes de cache pour forcer le téléchargement
         headers.Remove(IfModifiedSinceHeader);
         headers.Remove(IfNoneMatchHeader);

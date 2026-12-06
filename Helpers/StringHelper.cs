@@ -11,17 +11,8 @@ public static class StringHelper
     public const char Antislash = '\\';
     public const char DblQuote = '"';
     public const char Space = ' ';
-    public const string IfModifiedSinceHeader = "if-modified-since";
-    public const string IfNoneMatchHeader = "if-none-match";
-    public const string CacheControlHeader = "cache-control";
-    public const string PragmaHeader = "pragma";
-    public const string NoCacheHeaderValue = "no-cache";
-    public const string TitleMetadataKey = "title";
-    public const string ArtistMetadataKey = "artist";
-    public const string AlbumMetadataKey = "album";
-    public const string DateMetadataKey = "date";
-    public const string GenreMetadataKey = "genre";
-    public const string CommentMetadataKey = "comment";
+    public const char Pipe = '|';
+    public const char Point = '.';
 
     #endregion
 

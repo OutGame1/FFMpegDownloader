@@ -12,6 +12,7 @@
                  Height="440"
                  MinWidth="500"
                  MinHeight="350"
+                 FocusManager.FocusedElement="{Binding ElementName=CommandTextBox}"
                  WindowStartupLocation="CenterOwner"
                  ResizeMode="CanResize"
                  ExtendsContentIntoTitleBar="True">
@@ -39,8 +40,9 @@
                        Margin="0,0,0,12"
                        TextWrapping="Wrap" />
 
-            <TextBox x:Name="CommandTextBox"
-                     Grid.Row="1"
+            <TextBox Grid.Row="1"
+                     x:Name="CommandTextBox"
+                     Text="{Binding CommandText}"
                      AcceptsReturn="True"
                      AcceptsTab="True"
                      TextWrapping="NoWrap"

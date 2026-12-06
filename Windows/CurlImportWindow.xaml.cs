@@ -10,10 +10,12 @@ public sealed partial class CurlImportWindow : FluentWindow
 
     public string CommandText => curlImportViewModel.CommandText;
 
-    public CurlImportWindow(CurlImportViewModel curlImportViewModel)
+    public CurlImportWindow(MainWindow mainWindow, 
+                            CurlImportViewModel curlImportViewModel)
     {
         InitializeComponent();
 
+        Owner = mainWindow;
         DataContext = curlImportViewModel;
 
         this.curlImportViewModel = curlImportViewModel;
@@ -26,10 +28,6 @@ public sealed partial class CurlImportWindow : FluentWindow
 
     private void Import_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(CommandTextBox.Text))
-            return;
-
-        curlImportViewModel.CommandText = CommandTextBox.Text;
-        DialogResult = true;
+        DialogResult = !string.IsNullOrWhiteSpace(curlImportViewModel.CommandText);
     }
 }

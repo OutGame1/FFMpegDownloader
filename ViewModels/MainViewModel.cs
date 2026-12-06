@@ -2,30 +2,28 @@
 using CommunityToolkit.Mvvm.Input;
 using FFMpegCore;
 using FFMpegDownloader.Enums;
+using FFMpegDownloader.Factories;
 using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Models;
 using FFMpegDownloader.Windows;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Win32;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.IO;
-using System.Windows;
+using System.Windows.Forms;
 
 namespace FFMpegDownloader.ViewModels;
 
-public sealed partial class MainViewModel : ObservableObject
+public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
 
-    public MainViewModel(IServiceProvider serviceProvider,
+    public MainViewModel(IServiceScopeFactory scopeFactory,
                          IFFMpegService ffmpegService,
-                         ICurlParserService curlParserService,
-                         AdvancedOptionsViewModel advancedOptionsViewModel)
+                         ICurlParserService curlParserService)
     {
-        ServiceProvider = serviceProvider;
+        Scope = scopeFactory.CreateScope();
         FFMpegService = ffmpegService;
         CurlParserService = curlParserService;
-        AdvancedOptionsViewModel = advancedOptionsViewModel;
+        DownloadOptionsViewModel = Scope.ServiceProvider.GetRequiredService<DownloadOptionsViewModel>();
 
         Downloads.CollectionChanged += (_, _) =>
         {
@@ -36,10 +34,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     #region Champs
 
-    private readonly IServiceProvider ServiceProvider;
+    private readonly IServiceScope Scope;
     private readonly IFFMpegService FFMpegService;
     private readonly ICurlParserService CurlParserService;
-    private readonly AdvancedOptionsViewModel AdvancedOptionsViewModel;
+    private readonly DownloadOptionsViewModel DownloadOptionsViewModel;
     private CancellationTokenSource? QueueCancellation;
     private TaskCompletionSource? QueueCompletion;
 
@@ -72,6 +70,9 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsScrollConsoleToEndButtonVisible { get; set; }
 
+    [ObservableProperty]
+    public partial bool WrapFFMpegConsole { get; set; }
+
     #endregion
 
     #region Propriétés calculées
@@ -94,29 +95,38 @@ public sealed partial class MainViewModel : ObservableObject
     #region Commandes
 
     [RelayCommand]
-    private void OpenAdvancedOptions()
+    private void OpenDownloadOptions()
     {
-        AdvancedOptionsWindow window = ServiceProvider.GetRequiredService<AdvancedOptionsWindow>();
-        window.Owner = Application.Current.MainWindow;
+        DownloadOptionsWindow window = Scope.ServiceProvider.GetRequiredService<DownloadOptionsWindow>();
         window.ShowDialog();
-    }
-
-    [RelayCommand(CanExecute = nameof(CanAddToQueue))]
-    private void AddToQueue()
-    {
-        DownloadItemViewModel download = ServiceProvider.GetRequiredService<DownloadItemViewModel>();
-
-        Downloads.Add(download);
-
-        VideoUrl = string.Empty;
-        OutputPath = string.Empty;
-        AdvancedOptionsViewModel.Reset();
     }
 
     private bool CanAddToQueue() =>
         Uri.TryCreate(VideoUrl, UriKind.Absolute, out Uri? uri)
         && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
         && OutputPath.Length > 0;
+
+    [RelayCommand(CanExecute = nameof(CanAddToQueue))]
+    private void AddToQueue()
+    {
+        DownloadItemViewModel download = Scope.ServiceProvider.GetRequiredService<DownloadItemViewModel>();
+        download.Url = VideoUrl;
+        download.OutputPath = OutputPath;
+
+        // On récupère le dernier téléchargement actuel
+        DownloadItemViewModel? lastDownload = Downloads.LastOrDefault();
+
+        Downloads.Add(download);
+
+        // Si le dernier téléchargement existait, on notifie qu'il peut être déplacé vers le bas
+        lastDownload?.MoveDownCommand.NotifyCanExecuteChanged();
+
+        VideoUrl = string.Empty;
+        OutputPath = string.Empty;
+        DownloadOptionsViewModel.Reset();
+    }
+
+    private bool CanStartQueue() => !IsQueueRunning && Downloads.Any(d => d.Status == DownloadStatus.Pending);
 
     [RelayCommand(CanExecute = nameof(CanStartQueue))]
     private async Task StartQueueAsync()
@@ -152,6 +162,72 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    [RelayCommand(CanExecute = nameof(IsQueueRunning))]
+    public async Task StopQueueAsync()
+    {
+        if (!IsQueueRunning)
+            return;
+
+        try
+        {
+            LoadingMessage = "Arrêt de la file d'attente...";
+
+            Task? completionTask = QueueCompletion?.Task;
+
+            QueueCancellation?.Cancel();
+
+            if (completionTask is not null)
+                await completionTask;
+        }
+        finally
+        {
+            LoadingMessage = string.Empty;
+        }
+    }
+
+    [RelayCommand]
+    private void BrowseOutputFile()
+    {
+        SaveFileDialog dialog = OutputFileDialogFactory.Create(OutputPath, VideoUrl);
+
+        if (dialog.ShowDialog() == DialogResult.OK)
+            OutputPath = dialog.FileName;
+    }
+
+    [RelayCommand]
+    private void ImportCurl()
+    {
+        CurlImportWindow window = Scope.ServiceProvider.GetRequiredService<CurlImportWindow>();
+
+        if (window.ShowDialog() != true)
+            return;
+
+        try
+        {
+            CurlRequest request = CurlParserService.Parse(window.CommandText);
+
+            VideoUrl = request.Url;
+            DownloadOptionsViewModel.Reset();
+
+            foreach (KeyValuePair<string, string> header in request.Headers)
+            {
+                HttpHeaderViewModel httpHeaderViewModel = Scope.ServiceProvider.GetRequiredService<HttpHeaderViewModel>();
+                httpHeaderViewModel.Name = header.Key;
+                httpHeaderViewModel.Value = header.Value;
+                DownloadOptionsViewModel.Headers.Add(httpHeaderViewModel);
+            }
+        }
+        catch (Exception exception)
+        {
+            // TODO: Afficher un message d'erreur à l'utilisateur.
+            Debug.WriteLine(exception.Message);
+        }
+    }
+
+    #endregion
+
+    #region Méthodes
+
     private async Task Download(DownloadItemViewModel download, CancellationToken cancellationToken)
     {
         if (download.Status != DownloadStatus.Pending)
@@ -181,105 +257,16 @@ public sealed partial class MainViewModel : ObservableObject
             else
                 download.Status = DownloadStatus.Failed;
         }
-        catch (Exception exception)
+        catch (Exception ex)
         {
             download.Status = DownloadStatus.Failed;
-            // TODO: Afficher un message d'erreur à l'utilisateur.
-            Debug.WriteLine($"Erreur lors du téléchargement de {download.Url} : {exception.Message}");
+            download.ReportConsole(ex.Message);
         }
     }
 
-    private bool CanStartQueue() => !IsQueueRunning && Downloads.Any(d => d.Status == DownloadStatus.Pending);
-
-    [RelayCommand(CanExecute = nameof(IsQueueRunning))]
-    public async Task StopQueueAsync()
+    public void Dispose()
     {
-        if (!IsQueueRunning)
-            return;
-
-        try
-        {
-            LoadingMessage = "Arrêt de la file d'attente...";
-
-            Task? completionTask = QueueCompletion?.Task;
-
-            QueueCancellation?.Cancel();
-
-            if (completionTask is not null)
-                await completionTask;
-        }
-        finally
-        {
-            LoadingMessage = string.Empty;
-        }
-    }
-
-    [RelayCommand]
-    private void BrowseOutputFile()
-    {
-        SaveFileDialog dialog = new()
-        {
-            Filter = "Matroska (*.mkv)|*.mkv|MP4 (*.mp4)|*.mp4",
-            AddExtension = true,
-            FileName = Path.GetFileName(OutputPath)
-        };
-
-        // TODO à revoir
-        if (Uri.TryCreate(VideoUrl, UriKind.Absolute, out Uri? uri)
-            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
-        {
-            string extension = Path.GetExtension(uri.AbsolutePath).TrimStart('.');
-
-            switch (extension)
-            {
-                case "mp4":
-                    dialog.FilterIndex = 2;
-                    dialog.DefaultExt = "mp4";
-                    break;
-                default:
-                    dialog.FilterIndex = 1;
-                    dialog.DefaultExt = "mkv";
-                    break;
-            }
-        }
-
-        if (dialog.ShowDialog() == true)
-        {
-            OutputPath = dialog.FileName;
-        }
-    }
-
-    [RelayCommand]
-    private void ImportCurl()
-    {
-        CurlImportWindow window = ServiceProvider.GetRequiredService<CurlImportWindow>();
-        window.Owner = Application.Current.MainWindow;
-
-        if (window.ShowDialog() != true)
-            return;
-
-        try
-        {
-            CurlRequest request = CurlParserService.Parse(window.CommandText);
-
-            VideoUrl = request.Url;
-
-            AdvancedOptionsViewModel.Headers.Clear();
-            foreach (KeyValuePair<string, string> header in request.Headers)
-            {
-                AdvancedOptionsViewModel.Headers.Add(
-                    new HttpHeaderViewModel
-                    {
-                        Name = header.Key,
-                        Value = header.Value
-                    });
-            }
-        }
-        catch (Exception exception)
-        {
-            // TODO: Afficher un message d'erreur à l'utilisateur.
-            Debug.WriteLine(exception.Message);
-        }
+        Scope.Dispose();
     }
 
     #endregion

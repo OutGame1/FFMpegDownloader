@@ -3,11 +3,13 @@ using FFMpegDownloader.ViewModels;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
+using WpfButton = Wpf.Ui.Controls.Button;
 
 namespace FFMpegDownloader.Windows;
 
@@ -121,16 +123,37 @@ public sealed partial class MainWindow : FluentWindow
 
     private void OnConsoleSplitterPreviewMouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed)
+        if (e.ChangedButton != MouseButton.Left)
             return;
 
         e.Handled = true;
 
-        ConsoleColumn.Width = new GridLength(IsFFMpegConsoleCollapsed ? ActualWidth / 3 : 0);
+        if (IsFFMpegConsoleCollapsed)
+        {
+            MainColumn.Width = new GridLength(2, GridUnitType.Star);
+            ConsoleColumn.Width = new GridLength(1, GridUnitType.Star);
+        }
+        else
+        {
+            ConsoleColumn.Width = new GridLength(0);
+        }
     }
 
     private void OnFFMpegConsoleScrollChanged(object sender, ScrollChangedEventArgs e)
     {
         MainViewModel.IsScrollConsoleToEndButtonVisible = !IsFFMpegConsoleScrolledToEnd;
+    }
+
+    private void OnDownloadMenuButtonPreviewMouseLeftButtonUp(object sender, RoutedEventArgs e)
+    {
+        if (sender is not WpfButton button || button.Tag is not Border card)
+            return;
+
+        // On s'assure que le DataContext du menu contextuel est le même que celui de la carte
+        // car sinon quand on clique sur le bouton du menu contextuel sans avoir déjà déclenché
+        // au moins une fois le menu contextuel avec clic droit, le DataContext est à null.
+        card.ContextMenu.DataContext = card.DataContext;
+        card.ContextMenu.IsOpen = true;
+        e.Handled = true;
     }
 }

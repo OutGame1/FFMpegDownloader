@@ -36,11 +36,15 @@
             </Grid.RowDefinitions>
 
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="2*"
+                <ColumnDefinition x:Name="MainColumn"
+                                  Width="2*"
                                   MinWidth="500" />
+
                 <ColumnDefinition Width="24" />
+
                 <ColumnDefinition x:Name="ConsoleColumn"
-                                  Width="*" />
+                                  Width="*"
+                                  MinWidth="0" />
             </Grid.ColumnDefinitions>
 
             <!-- Ajout d'un téléchargement -->
@@ -127,7 +131,7 @@
 
                         <Button Grid.Row="2"
                                 Content="Options avancées"
-                                Command="{Binding OpenAdvancedOptionsCommand}"
+                                Command="{Binding OpenDownloadOptionsCommand}"
                                 HorizontalAlignment="Left"
                                 Height="36"
                                 Padding="16,0"
@@ -181,6 +185,7 @@
 
                     <ListBox ItemsSource="{Binding Downloads}"
                              SelectedItem="{Binding SelectedDownload, Mode=TwoWay}"
+                             ScrollViewer.CanContentScroll="False"
                              ScrollViewer.VerticalScrollBarVisibility="Auto"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
 
@@ -206,6 +211,55 @@
                                         CornerRadius="12"
                                         Padding="16"
                                         Margin="0,0,0,12">
+
+                                    <Border.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Déplacer vers le haut"
+                                                      Command="{Binding MoveUpCommand}">
+                                                <MenuItem.Icon>
+                                                    <ui:SymbolIcon Symbol="ArrowUp24"
+                                                                   Foreground="LightBlue" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+
+                                            <MenuItem Header="Déplacer vers le bas"
+                                                      Command="{Binding MoveDownCommand}">
+                                                <MenuItem.Icon>
+                                                    <ui:SymbolIcon Symbol="ArrowDown24"
+                                                                   Foreground="LightBlue" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+
+                                            <Separator />
+                                            
+                                            <MenuItem Header="Ouvrir le répertoire de destination"
+                                                      Command="{Binding OpenOutputDirectoryCommand}">
+                                                <MenuItem.Icon>
+                                                    <ui:SymbolIcon Symbol="FolderOpen24"
+                                                                   Foreground="#FFC83D" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+
+                                            <MenuItem Header="Changer le répertoire de destination"
+                                                      Command="{Binding ChangeOutputDirectoryCommand}">
+                                                <MenuItem.Icon>
+                                                    <ui:SymbolIcon Symbol="FolderArrowRight24"
+                                                                   Foreground="#FFC83D" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+
+                                            <Separator />
+
+                                            <MenuItem Header="Supprimer de la file d'attente"
+                                                      Command="{Binding DeleteCommand}">
+                                                <MenuItem.Icon>
+                                                    <ui:SymbolIcon Symbol="Delete24"
+                                                                   Foreground="#E06C75" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+
+                                        </ContextMenu>
+                                    </Border.ContextMenu>
 
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -254,44 +308,41 @@
                                                         Background="#343A44"
                                                         CornerRadius="4"
                                                         VerticalAlignment="Center"
-                                                        Padding="10,5">
+                                                        Padding="8,4">
 
-                                                    <TextBlock Text="{Binding StatusMessage}"
-                                                               FontSize="12"
-                                                               FontWeight="SemiBold"
-                                                               Foreground="#E5E7EB" />
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <ui:SymbolIcon x:Name="StatusIcon"
+                                                                       Symbol="Question24" />
+
+                                                        <TextBlock x:Name="StatusText"
+                                                                   Text="Inconnu"
+                                                                   FontSize="12"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="#E5E7EB"
+                                                                   Margin="4,0,0,0" />
+                                                    </StackPanel>
                                                 </Border>
 
-                                                <Button Grid.Column="1"
-                                                        Command="{Binding DeleteCommand}"
-                                                        Background="Transparent"
-                                                        BorderThickness="0"
-                                                        Padding="2"
-                                                        Margin="4,0,0,0"
-                                                        ToolTip="Supprimer">
+                                                <!-- Menu des actions -->
+                                                <ui:Button Grid.Column="1"
+                                                           Tag="{Binding ElementName=Card}"
+                                                           Padding="2"
+                                                           Background="Transparent"
+                                                           Foreground="#E5E7EB"
+                                                           PressedForeground="Red"
+                                                           BorderThickness="0"
+                                                           PreviewMouseLeftButtonUp="OnDownloadMenuButtonPreviewMouseLeftButtonUp"
+                                                           Margin="4,0,0,0"
+                                                           VerticalAlignment="Center"
+                                                           ToolTip="Plus d'options">
 
-                                                    <ui:SymbolIcon Symbol="Delete24"
-                                                                   Width="22"
-                                                                   Height="22"
-                                                                   FontSize="20">
-
-                                                        <ui:SymbolIcon.Style>
-                                                            <Style TargetType="{x:Type ui:SymbolIcon}">
-                                                                <Setter Property="Foreground"
-                                                                        Value="#E06C75" />
-
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsEnabled, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
-                                                                                 Value="False">
-                                                                        <Setter Property="Foreground"
-                                                                                Value="#666666" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </ui:SymbolIcon.Style>
-
-                                                    </ui:SymbolIcon>
-                                                </Button>
+                                                    <ui:Button.Icon>
+                                                        <ui:SymbolIcon Symbol="MoreVertical24"
+                                                                       Width="20"
+                                                                       Height="20"
+                                                                       FontSize="20" />
+                                                    </ui:Button.Icon>
+                                                </ui:Button>
                                             </Grid>
 
                                             <!-- URL -->
@@ -329,7 +380,7 @@
                                     </Grid>
                                 </Border>
 
-                                <!-- Couleurs selon le statut -->
+                                <!-- Selon le statut -->
                                 <DataTemplate.Triggers>
 
                                     <!-- En attente -->
@@ -341,6 +392,12 @@
                                         <Setter TargetName="StatusBadge"
                                                 Property="Background"
                                                 Value="#343A44" />
+                                        <Setter TargetName="StatusText"
+                                                Property="Text"
+                                                Value="En attente" />
+                                        <Setter TargetName="StatusIcon"
+                                                Property="Symbol"
+                                                Value="Clock24" />
                                     </DataTrigger>
 
                                     <!-- Analyse -->
@@ -352,6 +409,12 @@
                                         <Setter TargetName="StatusBadge"
                                                 Property="Background"
                                                 Value="#59451D" />
+                                        <Setter TargetName="StatusText"
+                                                Property="Text"
+                                                Value="Analyse" />
+                                        <Setter TargetName="StatusIcon"
+                                                Property="Symbol"
+                                                Value="Search24" />
                                     </DataTrigger>
 
                                     <!-- Téléchargement -->
@@ -363,6 +426,12 @@
                                         <Setter TargetName="StatusBadge"
                                                 Property="Background"
                                                 Value="#164B78" />
+                                        <Setter TargetName="StatusText"
+                                                Property="Text"
+                                                Value="Téléchargement" />
+                                        <Setter TargetName="StatusIcon"
+                                                Property="Symbol"
+                                                Value="ArrowDownload24" />
                                     </DataTrigger>
 
                                     <!-- Terminé -->
@@ -374,6 +443,22 @@
                                         <Setter TargetName="StatusBadge"
                                                 Property="Background"
                                                 Value="#1D5942" />
+                                        <Setter TargetName="StatusText"
+                                                Property="Text"
+                                                Value="Terminé" />
+                                        <Setter TargetName="StatusIcon"
+                                                Property="Symbol"
+                                                Value="CheckmarkCircle24" />
+                                    </DataTrigger>
+
+                                    <DataTrigger Binding="{Binding Status}"
+                                                 Value="{x:Static enums:DownloadStatus.Paused}">
+                                        <Setter TargetName="StatusText"
+                                                Property="Text"
+                                                Value="En pause" />
+                                        <Setter TargetName="StatusIcon"
+                                                Property="Symbol"
+                                                Value="PauseCircle24" />
                                     </DataTrigger>
 
                                     <!-- Erreur -->
@@ -385,6 +470,12 @@
                                         <Setter TargetName="StatusBadge"
                                                 Property="Background"
                                                 Value="#692F35" />
+                                        <Setter TargetName="StatusText"
+                                                Property="Text"
+                                                Value="Échec" />
+                                        <Setter TargetName="StatusIcon"
+                                                Property="Symbol"
+                                                Value="DismissCircle24" />
                                     </DataTrigger>
 
                                     <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
@@ -406,10 +497,12 @@
             <!-- Séparateur -->
             <GridSplitter Grid.Column="1"
                           Grid.RowSpan="2"
-                          x:Name="ConsoleSplitter"
+                          Focusable="False"
                           Width="8"
                           HorizontalAlignment="Center"
                           Background="#30343B"
+                          ResizeDirection="Columns"
+                          ResizeBehavior="PreviousAndNext"
                           ShowsPreview="False"
                           PreviewMouseDoubleClick="OnConsoleSplitterPreviewMouseDoubleClick" />
 
@@ -431,11 +524,44 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <TextBlock Text="Sortie FFMpeg"
-                           FontSize="28"
-                           FontWeight="Bold"
-                           Foreground="White"
-                           Margin="0,0,0,8" />
+                <Grid Grid.Row="0"
+                      Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0"
+                               HorizontalAlignment="Left"
+                               Text="Sortie FFMpeg"
+                               FontSize="28"
+                               FontWeight="Bold"
+                               Foreground="White"
+                               TextTrimming="CharacterEllipsis" />
+
+                    <ui:DropDownButton Grid.Column="1"
+                                       HorizontalAlignment="Right"
+                                       Background="Transparent"
+                                       BorderThickness="0"
+                                       Padding="6"
+                                       ToolTip="Options de la console">
+
+                        <ui:DropDownButton.Icon>
+                            <ui:SymbolIcon Symbol="Settings24"
+                                           Width="20"
+                                           Height="20"
+                                           FontSize="18" />
+                        </ui:DropDownButton.Icon>
+
+                        <ui:DropDownButton.Flyout>
+                            <ContextMenu>
+                                <MenuItem Header="Retour automatique à la ligne"
+                                          IsCheckable="True"
+                                          IsChecked="{Binding WrapFFMpegConsole}" />
+                            </ContextMenu>
+                        </ui:DropDownButton.Flyout>
+                    </ui:DropDownButton>
+                </Grid>
 
                 <Border Grid.Row="1"
                         Background="#151515"
@@ -450,7 +576,7 @@
                                                Padding="12"
                                                Background="Transparent"
                                                Foreground="#D1D5DB"
-                                               WordWrap="False"
+                                               WordWrap="{Binding WrapFFMpegConsole}"
                                                ScrollViewer.ScrollChanged="OnFFMpegConsoleScrollChanged"
                                                LineNumbersForeground="AntiqueWhite"
                                                VerticalScrollBarVisibility="Auto"
