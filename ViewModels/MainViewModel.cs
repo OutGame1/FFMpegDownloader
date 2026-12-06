@@ -152,14 +152,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         try
         {
-            // Utilisation d'une boucle for pour pouvoir ajouter
-            // des téléchargements pendant l'exécution de la file.
-            for (int i = 0; i < Downloads.Count; i++)
+            while (!cancellationToken.IsCancellationRequested)
             {
-                if (cancellationToken.IsCancellationRequested)
+                DownloadItemViewModel? download = Downloads.FirstOrDefault(d => d.Status == DownloadStatus.Pending);
+
+                if (download == null)
                     break;
 
-                await Download(Downloads[i], cancellationToken);
+                await Download(download, cancellationToken);
             }
         }
         finally
