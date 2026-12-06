@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Windows.Forms;
+using Wpf.Ui;
 
 namespace FFMpegDownloader.ViewModels;
 
@@ -18,11 +19,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public MainViewModel(IServiceScopeFactory scopeFactory,
                          IFFMpegService ffmpegService,
-                         ICurlParserService curlParserService)
+                         ICurlParserService curlParserService,
+                         IContentDialogService dialogService)
     {
+        ScopeFactory = scopeFactory;
         Scope = scopeFactory.CreateScope();
         FFMpegService = ffmpegService;
         CurlParserService = curlParserService;
+        DialogService = dialogService;
         DownloadOptionsViewModel = Scope.ServiceProvider.GetRequiredService<DownloadOptionsViewModel>();
 
         Downloads.CollectionChanged += (_, _) =>
@@ -34,10 +38,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     #region Champs
 
-    private readonly IServiceScope Scope;
+    private readonly IServiceScopeFactory ScopeFactory;
+    private IServiceScope Scope;
     private readonly IFFMpegService FFMpegService;
     private readonly ICurlParserService CurlParserService;
-    private readonly DownloadOptionsViewModel DownloadOptionsViewModel;
+    private readonly IContentDialogService DialogService;
+    private DownloadOptionsViewModel DownloadOptionsViewModel;
     private CancellationTokenSource? QueueCancellation;
     private TaskCompletionSource? QueueCompletion;
 
@@ -109,9 +115,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanAddToQueue))]
     private void AddToQueue()
     {
-        DownloadItemViewModel download = Scope.ServiceProvider.GetRequiredService<DownloadItemViewModel>();
-        download.Url = VideoUrl;
-        download.OutputPath = OutputPath;
+        DownloadItemViewModel download = new(Scope, this, DialogService)
+        {
+            Url = VideoUrl,
+            OutputPath = OutputPath
+        };
+
+        Scope = ScopeFactory.CreateScope();
 
         // On récupère le dernier téléchargement actuel
         DownloadItemViewModel? lastDownload = Downloads.LastOrDefault();
@@ -123,7 +133,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         VideoUrl = string.Empty;
         OutputPath = string.Empty;
-        DownloadOptionsViewModel.Reset();
+        DownloadOptionsViewModel = Scope.ServiceProvider.GetRequiredService<DownloadOptionsViewModel>();
     }
 
     private bool CanStartQueue() => !IsQueueRunning && Downloads.Any(d => d.Status == DownloadStatus.Pending);

@@ -17,11 +17,11 @@ namespace FFMpegDownloader.ViewModels;
 public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadItem, IDisposable
 {
 
-    public DownloadItemViewModel(IServiceScopeFactory scopeFactory,
+    public DownloadItemViewModel(IServiceScope scope,
                                  MainViewModel mainViewModel,
                                  IContentDialogService dialogService)
     {
-        Scope = scopeFactory.CreateScope();
+        Scope = scope;
 
         MainViewModel = mainViewModel;
         DialogService = dialogService;
