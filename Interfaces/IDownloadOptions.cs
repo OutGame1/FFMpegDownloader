@@ -1,5 +1,8 @@
 ﻿namespace FFMpegDownloader.Interfaces;
 
+/// <summary>
+/// Expose les en-têtes HTTP et métadonnées associés à un téléchargement.
+/// </summary>
 public interface IDownloadOptions
 {
     IEnumerable<KeyValuePair<string, string>> Headers { get; }

@@ -73,6 +73,10 @@ public sealed partial class MainWindow : FluentWindow
         }
     }
 
+    /// <summary>
+    /// Ajoute à la console le message reçu du téléchargement sélectionné.
+    /// </summary>
+    /// <param name="message">Le message à ajouter à la console.</param>
     private void OnConsoleTextReceived(string message)
     {
         Dispatcher.BeginInvoke(() =>
@@ -86,6 +90,11 @@ public sealed partial class MainWindow : FluentWindow
         });
     }
 
+    /// <summary>
+    /// Met à jour la console lors du changement de téléchargement sélectionné.
+    /// </summary>
+    /// <param name="oldDownload">L'ancien téléchargement sélectionné.</param>
+    /// <param name="newDownload">Le nouveau téléchargement sélectionné.</param>
     private void OnSelectedDownloadChange(DownloadItemViewModel? oldDownload, DownloadItemViewModel? newDownload)
     {
         if (oldDownload is not null)
@@ -116,11 +125,17 @@ public sealed partial class MainWindow : FluentWindow
         }
     }
 
+    /// <summary>
+    /// Fait défiler la console jusqu'à son dernier message.
+    /// </summary>
     private void OnScrollConsoleToEndClick(object sender, RoutedEventArgs e)
     {
         FFMpegConsole.ScrollToEnd();
     }
 
+    /// <summary>
+    /// Réduit ou restaure la console au double-clic sur son séparateur.
+    /// </summary>
     private void OnConsoleSplitterPreviewMouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (e.ChangedButton != MouseButton.Left)
@@ -139,11 +154,17 @@ public sealed partial class MainWindow : FluentWindow
         }
     }
 
+    /// <summary>
+    /// Actualise la visibilité du bouton de retour en bas de console.
+    /// </summary>
     private void OnFFMpegConsoleScrollChanged(object sender, ScrollChangedEventArgs e)
     {
         MainViewModel.IsScrollConsoleToEndButtonVisible = !IsFFMpegConsoleScrolledToEnd;
     }
 
+    /// <summary>
+    /// Ouvre le menu contextuel associé au bouton d'un téléchargement.
+    /// </summary>
     private void OnDownloadMenuButtonClick(object sender, RoutedEventArgs e)
     {
         if (sender is not WpfButton button)

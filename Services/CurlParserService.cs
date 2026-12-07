@@ -6,9 +6,15 @@ namespace FFMpegDownloader.Services;
 
 public sealed partial class CurlParserService : ICurlParserService
 {
+    /// <summary>
+    /// Fournit l'expression régulière qui repère l'URL de la commande.
+    /// </summary>
     [GeneratedRegex(@"--url\s+'([^']*)'")]
     private static partial Regex UrlRegex();
 
+    /// <summary>
+    /// Fournit l'expression régulière qui repère les en-têtes de la commande.
+    /// </summary>
     [GeneratedRegex(@"-H\s+'([^']*)'")]
     private static partial Regex HeaderRegex();
 

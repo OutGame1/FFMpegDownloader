@@ -65,7 +65,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
     [NotifyPropertyChangedFor(nameof(IsPending))]
     [NotifyPropertyChangedFor(nameof(IsNotPending))]
     [NotifyCanExecuteChangedFor(nameof(ChangeOutputDirectoryCommand))]
-    [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteDownloadCommand))]
     public partial DownloadStatus Status { get; set; } = DownloadStatus.Pending;
 
     #endregion
@@ -94,17 +94,34 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
 
     #region Événements
 
+    /// <summary>
+    /// Événement déclenché lorsqu'une nouvelle ligne a été ajouté dans la console.
+    /// </summary>
     public event Action<string>? ConsoleNewLine;
 
+    /// <summary>
+    /// Événement déclenché lorsque le téléchargement a demandé à être supprimé.
+    /// </summary>
     public event Action? DeleteRequested;
 
+    /// <summary>
+    /// Événement déclenché lorsque la validité des critères d'ajout à la file peut avoir changé.
+    /// </summary>
     public event Action? CanAddToQueueChanged;
 
+    /// <summary>
+    /// Signale que l'URL a changé.
+    /// </summary>
+    /// <param name="value">La nouvelle valeur.</param>
     partial void OnUrlChanged(string value)
     {
         CanAddToQueueChanged?.Invoke();
     }
 
+    /// <summary>
+    /// Signale que le chemin de destination a changé.
+    /// </summary>
+    /// <param name="value">La nouvelle valeur.</param>
     partial void OnOutputPathChanged(string value)
     {
         CanAddToQueueChanged?.Invoke();
@@ -114,6 +131,9 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
 
     #region Commandes
 
+    /// <summary>
+    /// Affiche la boîte de dialogue des options du téléchargement.
+    /// </summary>
     [RelayCommand]
     private async Task OpenDownloadOptions()
     {
@@ -121,6 +141,9 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
         await DialogService.ShowAsync(dialog, CancellationToken.None);
     }
 
+    /// <summary>
+    /// Ouvre le dossier de destination du téléchargement.
+    /// </summary>
     [RelayCommand]
     private void OpenOutputDirectory()
     {
@@ -137,9 +160,16 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
         Process.Start(processInfo);
     }
 
+    /// <summary>
+    /// Indique si on peut changer le dossier de destination du téléchargement.
+    /// </summary>
+    /// <returns>Un booléen indiquant si on peut changer le dossier de destination du téléchargement.</returns>
     private bool CanChangeOutputDirectory() =>
         Status == DownloadStatus.Pending;
 
+    /// <summary>
+    /// Ouvre la fenêtre pour changer le dossier de destination du téléchargement.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanChangeOutputDirectory))]
     private void ChangeOutputDirectory()
     {
@@ -149,12 +179,19 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
             OutputPath = dialog.FileName;
     }
 
+    /// <summary>
+    /// Indique si le téléchargement peut être supprimé.
+    /// </summary>
+    /// <returns>Un booléen indiquant si le téléchargement peut être supprimé.</returns>
     private bool CanDeleteDownload() =>
         Status != DownloadStatus.Downloading &&
         Status != DownloadStatus.Analyzing;
 
+    /// <summary>
+    /// Ouvre la popin pour confirmer la suppression du téléchargement.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanDeleteDownload))]
-    private async Task Delete()
+    private async Task DeleteDownload()
     {
         DeleteDownloadDialog dialog = new(this);
 
@@ -184,6 +221,11 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
         }
     }
 
+    /// <summary>
+    /// Abonne un écouteur aux nouveaux messages.
+    /// </summary>
+    /// <param name="listener">L'écouteur à ajouter.</param>
+    /// <returns>L'historique existant.</returns>
     public string SubscribeConsole(Action<string> listener)
     {
         lock (ConsoleLock)
@@ -193,6 +235,9 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
         }
     }
 
+    /// <summary>
+    /// Retire l'écouteur actuellement abonné à la console.
+    /// </summary>
     public void UnsubscribeConsole()
     {
         lock (ConsoleLock)
@@ -200,7 +245,10 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
             ConsoleNewLine = null;
         }
     }
-
+    /// <summary>
+    /// Renvoie l'historique complet de la console.
+    /// </summary>
+    /// <returns>L'historique complet de la console.</returns>
     public string GetConsole()
     {
         lock (ConsoleLock)
@@ -209,6 +257,9 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
         }
     }
 
+    /// <summary>
+    /// Efface l'historique des messages de la console.
+    /// </summary>
     public void ClearConsole()
     {
         lock (ConsoleLock)

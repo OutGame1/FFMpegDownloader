@@ -4,6 +4,9 @@ using static FFMpegDownloader.Helpers.StringHelper;
 
 namespace FFMpegDownloader.Factories;
 
+/// <summary>
+/// Construit les boîtes de dialogue de sélection du fichier de sortie.
+/// </summary>
 public static class OutputFileDialogFactory
 {
 
@@ -30,6 +33,12 @@ public static class OutputFileDialogFactory
 
     #region Méthodes
 
+    /// <summary>
+    /// Crée une boîte de dialogue adaptée au format de l'URL et au chemin courant.
+    /// </summary>
+    /// <param name="currentPath">Le chemin du téléchargement.</param>
+    /// <param name="mediaUrl">L'URL du média.</param>
+    /// <returns>Une instance de <see cref="SaveFileDialog"/> configurée.</returns>
     public static SaveFileDialog Create(string currentPath, string mediaUrl)
     {
         string extension = GetDefaultExtension(mediaUrl);
@@ -44,6 +53,11 @@ public static class OutputFileDialogFactory
         };
     }
 
+    /// <summary>
+    /// Détermine l'extension autorisée depuis l'URL.
+    /// </summary>
+    /// <param name="mediaUrl">L'URL du média.</param>
+    /// <returns>L'extension récupéré.</returns>
     private static string GetDefaultExtension(string mediaUrl)
     {
         if (Uri.TryCreate(mediaUrl, UriKind.Absolute, out Uri? uri)
@@ -55,6 +69,7 @@ public static class OutputFileDialogFactory
                 return extension;
         }
 
+        // On utilise MKV par défaut.
         return MkvExtension;
     }
 

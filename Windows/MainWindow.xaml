@@ -223,7 +223,7 @@
                                 <Separator />
 
                                 <MenuItem Header="Supprimer de la file d'attente"
-                                          Command="{Binding DeleteCommand}">
+                                          Command="{Binding DeleteDownloadCommand}">
                                     <MenuItem.Icon>
                                         <ui:SymbolIcon Symbol="Delete24"
                                                        Foreground="#E06C75" />

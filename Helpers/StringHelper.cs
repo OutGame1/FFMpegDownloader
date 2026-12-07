@@ -2,6 +2,9 @@
 
 namespace FFMpegDownloader.Helpers;
 
+/// <summary>
+/// Classe utilitaire pour manipuler des chaînes de caractères.
+/// </summary>
 public static class StringHelper
 {
 
@@ -16,6 +19,11 @@ public static class StringHelper
 
     #endregion
 
+    /// <summary>
+    /// Entoure une valeur de guillemets et échappe les caractères spéciaux pour un argument.
+    /// </summary>
+    /// <param name="value">La valeur à entourer.</param>
+    /// <returns>Une valeur entourée de guillemets avec les caractères spéciaux échappés.</returns>
     public static string QuoteArgument(string value)
     {
         StringBuilder result = new(DblQuote.ToString());

@@ -48,9 +48,16 @@ public sealed partial class DownloadOptionsViewModel : ObservableObject, IDownlo
 
     #region Commandes
 
+    /// <summary>
+    /// Vérifie que le nom et la valeur d'en-tête sont renseignés.
+    /// </summary>
+    /// <returns>Un booléen indiquant si on peut ajouter un en-tête</returns>
     private bool CanAddHeader() => !string.IsNullOrWhiteSpace(HeaderName)
                                 && !string.IsNullOrWhiteSpace(HeaderValue);
 
+    /// <summary>
+    /// Ajoute l'en-tête saisi puis vide les champs de saisie.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanAddHeader))]
     private void AddHeader()
     {
@@ -60,6 +67,10 @@ public sealed partial class DownloadOptionsViewModel : ObservableObject, IDownlo
         HeaderValue = string.Empty;
     }
 
+    /// <summary>
+    /// Supprime l'en-tête fourni de la liste d'en-têtes.
+    /// </summary>
+    /// <param name="header">L'en-tête à supprimer.</param>
     [RelayCommand]
     private void DeleteHeader(KeyValuePair<string, string> header)
     {
@@ -70,6 +81,9 @@ public sealed partial class DownloadOptionsViewModel : ObservableObject, IDownlo
 
     #region Méthodes
 
+    /// <summary>
+    /// Efface tous les en-têtes et réinitialise les métadonnées.
+    /// </summary>
     public void Reset()
     {
         Headers.Clear();

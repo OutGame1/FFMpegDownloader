@@ -25,6 +25,11 @@ public sealed partial class App : Application
         Host.Start();
     }
 
+    /// <summary>
+    /// Configure les services disponible du service d'injection de dépendances.
+    /// </summary>
+    /// <param name="context">Le contexte de l'hôte.</param>
+    /// <param name="services">La collection de services à configurer.</param>
     private void ConfigureServices(HostBuilderContext context, IServiceCollection services)
     {
         // Windows

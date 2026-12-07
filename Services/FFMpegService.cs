@@ -7,6 +7,9 @@ namespace FFMpegDownloader.Services;
 
 public sealed class FFMpegService : IFFMpegService
 {
+    /// <summary>
+    /// Configure le dossier contenant les exécutables FFMpeg.
+    /// </summary>
     static FFMpegService()
     {
         GlobalFFOptions.Configure(options =>
@@ -69,6 +72,13 @@ public sealed class FFMpegService : IFFMpegService
         return result.Success;
     }
 
+    /// <summary>
+    /// Prépare les en-têtes FFMpeg en neutralisant les directives de cache conditionnel.
+    /// </summary>
+    /// <param name="headersList">La liste des en-têtes.</param>
+    /// <returns>
+    /// Une chaîne de caractère représentant les en-têtes séparés par des retours à la ligne.
+    /// </returns>
     private static string BuildHeadersString(IEnumerable<KeyValuePair<string, string>> headersList)
     {
         Dictionary<string, string> headers = new(headersList, StringComparer.OrdinalIgnoreCase);
