@@ -1,27 +1,24 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FFMpegDownloader.Interfaces;
-using Microsoft.Extensions.DependencyInjection;
 using System.Collections.ObjectModel;
 
 namespace FFMpegDownloader.ViewModels;
 
 public sealed partial class DownloadOptionsViewModel : ObservableObject, IDownloadOptions
 {
-    public DownloadOptionsViewModel(IServiceProvider serviceProvider)
-    {
-        ServiceProvider = serviceProvider;
-    }
-
-    #region Champs
-
-    private readonly IServiceProvider ServiceProvider;
-
-    #endregion
 
     #region Propriétés observables
 
-    public ObservableCollection<HttpHeaderViewModel> Headers { get; } = [];
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AddHeaderCommand))]
+    public partial string HeaderName { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AddHeaderCommand))]
+    public partial string HeaderValue { get; set; } = string.Empty;
+
+    public ObservableCollection<KeyValuePair<string, string>> Headers { get; } = [];
 
     [ObservableProperty]
     public partial string Title { get; set; } = string.Empty;
@@ -45,17 +42,28 @@ public sealed partial class DownloadOptionsViewModel : ObservableObject, IDownlo
 
     #region Propriétés calculées
 
-    IEnumerable<IHttpHeader> IDownloadOptions.Headers => Headers;
+    IEnumerable<KeyValuePair<string, string>> IDownloadOptions.Headers => Headers;
 
     #endregion
 
     #region Commandes
 
-    [RelayCommand]
+    private bool CanAddHeader() => !string.IsNullOrWhiteSpace(HeaderName)
+                                && !string.IsNullOrWhiteSpace(HeaderValue);
+
+    [RelayCommand(CanExecute = nameof(CanAddHeader))]
     private void AddHeader()
     {
-        HttpHeaderViewModel httpHeaderViewModel = ServiceProvider.GetRequiredService<HttpHeaderViewModel>();
-        Headers.Add(httpHeaderViewModel);
+        KeyValuePair<string, string> header = new(HeaderName, HeaderValue);
+        Headers.Add(header);
+        HeaderName = string.Empty;
+        HeaderValue = string.Empty;
+    }
+
+    [RelayCommand]
+    private void DeleteHeader(KeyValuePair<string, string> header)
+    {
+        Headers.Remove(header);
     }
 
     #endregion

@@ -144,16 +144,15 @@ public sealed partial class MainWindow : FluentWindow
         MainViewModel.IsScrollConsoleToEndButtonVisible = !IsFFMpegConsoleScrolledToEnd;
     }
 
-    private void OnDownloadMenuButtonPreviewMouseLeftButtonUp(object sender, RoutedEventArgs e)
+    private void OnDownloadMenuButtonClick(object sender, RoutedEventArgs e)
     {
-        if (sender is not WpfButton button || button.Tag is not Border card)
+        if (sender is not WpfButton button)
             return;
 
-        // On s'assure que le DataContext du menu contextuel est le même que celui de la carte
-        // car sinon quand on clique sur le bouton du menu contextuel sans avoir déjà déclenché
-        // au moins une fois le menu contextuel avec clic droit, le DataContext est à null.
-        card.ContextMenu.DataContext = card.DataContext;
-        card.ContextMenu.IsOpen = true;
+        ContextMenu contextMenu = button.ContextMenu;
+        contextMenu.PlacementTarget = button;
+        contextMenu.Placement = PlacementMode.Bottom;
+        contextMenu.IsOpen = true;
         e.Handled = true;
     }
 }

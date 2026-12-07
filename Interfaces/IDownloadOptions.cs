@@ -2,17 +2,17 @@
 
 public interface IDownloadOptions
 {
-    IEnumerable<IHttpHeader> Headers { get; }
+    IEnumerable<KeyValuePair<string, string>> Headers { get; }
 
-    string Title { get; set; }
+    string Title { get; }
 
-    string Artist { get; set; }
+    string Artist { get; }
 
-    string Album { get; set; }
+    string Album { get; }
 
-    string Date { get; set; }
+    string Date { get; }
 
-    string Genre { get; set; }
+    string Genre { get; }
 
-    string Comment { get; set; }
+    string Comment { get; }
 }

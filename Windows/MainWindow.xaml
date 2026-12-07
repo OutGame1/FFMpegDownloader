@@ -89,7 +89,7 @@
                                 </Grid.ColumnDefinitions>
 
                                 <TextBox Grid.Column="0"
-                                         Text="{Binding VideoUrl, UpdateSourceTrigger=PropertyChanged}"
+                                         Text="{Binding CurrentDownload.Url, UpdateSourceTrigger=PropertyChanged}"
                                          Height="36"
                                          Margin="0,0,10,0" />
 
@@ -119,11 +119,11 @@
                                          Height="36"
                                          Margin="0,0,10,0"
                                          IsReadOnly="True"
-                                         Text="{Binding OutputPath, UpdateSourceTrigger=PropertyChanged}" />
+                                         Text="{Binding CurrentDownload.OutputPath, UpdateSourceTrigger=PropertyChanged}" />
 
                                 <Button Grid.Column="1"
                                         Content="Parcourir"
-                                        Command="{Binding BrowseOutputFileCommand}"
+                                        Command="{Binding CurrentDownload.ChangeOutputDirectoryCommand}"
                                         Height="36"
                                         Padding="16,0" />
                             </Grid>
@@ -131,7 +131,7 @@
 
                         <Button Grid.Row="2"
                                 Content="Options avancées"
-                                Command="{Binding OpenDownloadOptionsCommand}"
+                                Command="{Binding CurrentDownload.OpenDownloadOptionsCommand}"
                                 HorizontalAlignment="Left"
                                 Height="36"
                                 Padding="16,0"
@@ -189,15 +189,61 @@
                              ScrollViewer.VerticalScrollBarVisibility="Auto"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
 
+                        <ListBox.Resources>
+                            <ContextMenu x:Key="DownloadContextMenu"
+                                         x:Shared="False"
+                                         DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
+                                         d:DataContext="{d:DesignInstance Type=vm:DownloadItemViewModel}">
+
+                                <MenuItem Header="Options du téléchargement"
+                                          Command="{Binding OpenDownloadOptionsCommand}">
+                                    <MenuItem.Icon>
+                                        <ui:SymbolIcon Symbol="Settings24" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                
+                                <Separator />
+                                
+                                <MenuItem Header="Ouvrir le répertoire de destination"
+                                          Command="{Binding OpenOutputDirectoryCommand}">
+                                    <MenuItem.Icon>
+                                        <ui:SymbolIcon Symbol="FolderOpen24"
+                                                       Foreground="#FFC83D" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+
+                                <MenuItem Header="Changer le répertoire de destination"
+                                          Command="{Binding ChangeOutputDirectoryCommand}">
+                                    <MenuItem.Icon>
+                                        <ui:SymbolIcon Symbol="FolderArrowRight24"
+                                                       Foreground="#FFC83D" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+
+                                <Separator />
+
+                                <MenuItem Header="Supprimer de la file d'attente"
+                                          Command="{Binding DeleteCommand}">
+                                    <MenuItem.Icon>
+                                        <ui:SymbolIcon Symbol="Delete24"
+                                                       Foreground="#E06C75" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                            </ContextMenu>
+                        </ListBox.Resources>
+
                         <ListBox.ItemContainerStyle>
-                            <Style TargetType="{x:Type ListBoxItem}">
+                            <Style TargetType="ListBoxItem">
                                 <Setter Property="Template">
                                     <Setter.Value>
-                                        <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                                        <ControlTemplate TargetType="ListBoxItem">
                                             <ContentPresenter />
                                         </ControlTemplate>
                                     </Setter.Value>
                                 </Setter>
+
+                                <Setter Property="ContextMenu"
+                                        Value="{StaticResource DownloadContextMenu}" />
                             </Style>
                         </ListBox.ItemContainerStyle>
 
@@ -211,55 +257,6 @@
                                         CornerRadius="12"
                                         Padding="16"
                                         Margin="0,0,0,12">
-
-                                    <Border.ContextMenu>
-                                        <ContextMenu>
-                                            <MenuItem Header="Déplacer vers le haut"
-                                                      Command="{Binding MoveUpCommand}">
-                                                <MenuItem.Icon>
-                                                    <ui:SymbolIcon Symbol="ArrowUp24"
-                                                                   Foreground="LightBlue" />
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-
-                                            <MenuItem Header="Déplacer vers le bas"
-                                                      Command="{Binding MoveDownCommand}">
-                                                <MenuItem.Icon>
-                                                    <ui:SymbolIcon Symbol="ArrowDown24"
-                                                                   Foreground="LightBlue" />
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-
-                                            <Separator />
-                                            
-                                            <MenuItem Header="Ouvrir le répertoire de destination"
-                                                      Command="{Binding OpenOutputDirectoryCommand}">
-                                                <MenuItem.Icon>
-                                                    <ui:SymbolIcon Symbol="FolderOpen24"
-                                                                   Foreground="#FFC83D" />
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-
-                                            <MenuItem Header="Changer le répertoire de destination"
-                                                      Command="{Binding ChangeOutputDirectoryCommand}">
-                                                <MenuItem.Icon>
-                                                    <ui:SymbolIcon Symbol="FolderArrowRight24"
-                                                                   Foreground="#FFC83D" />
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-
-                                            <Separator />
-
-                                            <MenuItem Header="Supprimer de la file d'attente"
-                                                      Command="{Binding DeleteCommand}">
-                                                <MenuItem.Icon>
-                                                    <ui:SymbolIcon Symbol="Delete24"
-                                                                   Foreground="#E06C75" />
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-
-                                        </ContextMenu>
-                                    </Border.ContextMenu>
 
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -325,13 +322,13 @@
 
                                                 <!-- Menu des actions -->
                                                 <ui:Button Grid.Column="1"
-                                                           Tag="{Binding ElementName=Card}"
+                                                           ContextMenu="{StaticResource DownloadContextMenu}"
+                                                           Click="OnDownloadMenuButtonClick"
                                                            Padding="2"
                                                            Background="Transparent"
                                                            Foreground="#E5E7EB"
                                                            PressedForeground="Red"
                                                            BorderThickness="0"
-                                                           PreviewMouseLeftButtonUp="OnDownloadMenuButtonPreviewMouseLeftButtonUp"
                                                            Margin="4,0,0,0"
                                                            VerticalAlignment="Center"
                                                            ToolTip="Plus d'options">
@@ -596,7 +593,7 @@
                                 Click="OnScrollConsoleToEndClick">
 
                             <Button.Style>
-                                <Style TargetType="{x:Type Button}"
+                                <Style TargetType="Button"
                                        BasedOn="{StaticResource {x:Type Button}}">
                                     <Setter Property="Background"
                                             Value="#30343B" />

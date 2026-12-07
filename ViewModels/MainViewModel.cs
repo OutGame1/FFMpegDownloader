@@ -2,32 +2,27 @@
 using CommunityToolkit.Mvvm.Input;
 using FFMpegCore;
 using FFMpegDownloader.Enums;
-using FFMpegDownloader.Factories;
 using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Models;
 using FFMpegDownloader.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Windows.Forms;
-using Wpf.Ui;
 
 namespace FFMpegDownloader.ViewModels;
 
-public sealed partial class MainViewModel : ObservableObject, IDisposable
+public sealed partial class MainViewModel : ObservableObject
 {
 
     public MainViewModel(IServiceScopeFactory scopeFactory,
                          IFFMpegService ffmpegService,
-                         ICurlParserService curlParserService,
-                         IContentDialogService dialogService)
+                         ICurlParserService curlParserService)
     {
         ScopeFactory = scopeFactory;
-        Scope = scopeFactory.CreateScope();
         FFMpegService = ffmpegService;
         CurlParserService = curlParserService;
-        DialogService = dialogService;
-        DownloadOptionsViewModel = Scope.ServiceProvider.GetRequiredService<DownloadOptionsViewModel>();
+
+        (CurrentDownload, Scope) = CreateDownload();
 
         Downloads.CollectionChanged += (_, _) =>
         {
@@ -42,8 +37,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private IServiceScope Scope;
     private readonly IFFMpegService FFMpegService;
     private readonly ICurlParserService CurlParserService;
-    private readonly IContentDialogService DialogService;
-    private DownloadOptionsViewModel DownloadOptionsViewModel;
     private CancellationTokenSource? QueueCancellation;
     private TaskCompletionSource? QueueCompletion;
 
@@ -54,15 +47,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<DownloadItemViewModel> Downloads { get; } = [];
 
     [ObservableProperty]
+    public partial DownloadItemViewModel CurrentDownload { get; set; }
+
+    [ObservableProperty]
     public partial DownloadItemViewModel? SelectedDownload { get; set; }
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(AddToQueueCommand))]
-    public partial string VideoUrl { get; set; } = string.Empty;
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(AddToQueueCommand))]
-    public partial string OutputPath { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StartQueueCommand))]
@@ -100,40 +88,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     #region Commandes
 
-    [RelayCommand]
-    private void OpenDownloadOptions()
-    {
-        DownloadOptionsWindow window = Scope.ServiceProvider.GetRequiredService<DownloadOptionsWindow>();
-        window.ShowDialog();
-    }
-
     private bool CanAddToQueue() =>
-        Uri.TryCreate(VideoUrl, UriKind.Absolute, out Uri? uri)
-        && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
-        && OutputPath.Length > 0;
+            !string.IsNullOrWhiteSpace(CurrentDownload.Url)
+         && !string.IsNullOrWhiteSpace(CurrentDownload.OutputPath)
+         && Uri.TryCreate(CurrentDownload.Url, UriKind.Absolute, out Uri? uri)
+         && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 
     [RelayCommand(CanExecute = nameof(CanAddToQueue))]
     private void AddToQueue()
     {
-        DownloadItemViewModel download = new(Scope, this, DialogService)
-        {
-            Url = VideoUrl,
-            OutputPath = OutputPath
-        };
+        Downloads.Add(CurrentDownload);
+        (CurrentDownload, Scope) = CreateDownload();
 
-        Scope = ScopeFactory.CreateScope();
-
-        // On récupère le dernier téléchargement actuel
-        DownloadItemViewModel? lastDownload = Downloads.LastOrDefault();
-
-        Downloads.Add(download);
-
-        // Si le dernier téléchargement existait, on notifie qu'il peut être déplacé vers le bas
-        lastDownload?.MoveDownCommand.NotifyCanExecuteChanged();
-
-        VideoUrl = string.Empty;
-        OutputPath = string.Empty;
-        DownloadOptionsViewModel = Scope.ServiceProvider.GetRequiredService<DownloadOptionsViewModel>();
+        // Vu qu'on recréer une instance d'un téléchargement,
+        // on rafraîchit la commande pour griser le bouton
+        AddToQueueCommand.NotifyCanExecuteChanged();
     }
 
     private bool CanStartQueue() => !IsQueueRunning && Downloads.Any(d => d.Status == DownloadStatus.Pending);
@@ -196,15 +165,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void BrowseOutputFile()
-    {
-        SaveFileDialog dialog = OutputFileDialogFactory.Create(OutputPath, VideoUrl);
-
-        if (dialog.ShowDialog() == DialogResult.OK)
-            OutputPath = dialog.FileName;
-    }
-
-    [RelayCommand]
     private void ImportCurl()
     {
         CurlImportWindow window = Scope.ServiceProvider.GetRequiredService<CurlImportWindow>();
@@ -216,15 +176,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             CurlRequest request = CurlParserService.Parse(window.CommandText);
 
-            VideoUrl = request.Url;
-            DownloadOptionsViewModel.Reset();
+            CurrentDownload.Url = request.Url;
+            CurrentDownload.Options.Reset();
 
             foreach (KeyValuePair<string, string> header in request.Headers)
             {
-                HttpHeaderViewModel httpHeaderViewModel = Scope.ServiceProvider.GetRequiredService<HttpHeaderViewModel>();
-                httpHeaderViewModel.Name = header.Key;
-                httpHeaderViewModel.Value = header.Value;
-                DownloadOptionsViewModel.Headers.Add(httpHeaderViewModel);
+                CurrentDownload.Options.Headers.Add(header);
             }
         }
         catch (Exception exception)
@@ -237,6 +194,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     #endregion
 
     #region Méthodes
+
+    private (DownloadItemViewModel download, IServiceScope scope) CreateDownload()
+    {
+        IServiceScope scope = ScopeFactory.CreateScope();
+        DownloadItemViewModel download =
+            scope.ServiceProvider.GetRequiredService<DownloadItemViewModel>();
+
+        download.CanAddToQueueChanged += AddToQueueCommand.NotifyCanExecuteChanged;
+
+        download.DeleteRequested += () =>
+        {
+            Downloads.Remove(download);
+            scope.Dispose();
+        };
+
+        return (download, scope);
+    }
 
     private async Task Download(DownloadItemViewModel download, CancellationToken cancellationToken)
     {
@@ -272,11 +246,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             download.Status = DownloadStatus.Failed;
             download.ReportConsole(ex.Message);
         }
-    }
-
-    public void Dispose()
-    {
-        Scope.Dispose();
     }
 
     #endregion

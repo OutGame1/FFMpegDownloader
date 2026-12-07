@@ -69,14 +69,9 @@ public sealed class FFMpegService : IFFMpegService
         return result.Success;
     }
 
-    private static string BuildHeadersString(IEnumerable<IHttpHeader> headersList)
+    private static string BuildHeadersString(IEnumerable<KeyValuePair<string, string>> headersList)
     {
-        Dictionary<string, string> headers = headersList
-            .Where(header => !string.IsNullOrWhiteSpace(header.Name)
-                          && !string.IsNullOrWhiteSpace(header.Value))
-            .ToDictionary(header => header.Name,
-                          header => header.Value,
-                          StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> headers = new(headersList, StringComparer.OrdinalIgnoreCase);
 
         // Ajuste les en-têtes de cache pour forcer le téléchargement
         headers.Remove(IfModifiedSinceHeader);

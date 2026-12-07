@@ -4,7 +4,6 @@ using FFMpegDownloader.Dialogs;
 using FFMpegDownloader.Enums;
 using FFMpegDownloader.Factories;
 using FFMpegDownloader.Interfaces;
-using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -14,19 +13,14 @@ using Wpf.Ui.Controls;
 
 namespace FFMpegDownloader.ViewModels;
 
-public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadItem, IDisposable
+public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadItem
 {
 
-    public DownloadItemViewModel(IServiceScope scope,
-                                 MainViewModel mainViewModel,
+    public DownloadItemViewModel(DownloadOptionsViewModel downloadOptionsViewModel,
                                  IContentDialogService dialogService)
     {
-        Scope = scope;
-
-        MainViewModel = mainViewModel;
         DialogService = dialogService;
-
-        Options = Scope.ServiceProvider.GetRequiredService<DownloadOptionsViewModel>();
+        Options = downloadOptionsViewModel;
 
         CurrentTimeNotifier = new Progress<TimeSpan>(value => CurrentTime = value);
         ProgressNotifier = new Progress<double>(value => Progress = value);
@@ -37,15 +31,13 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
     private readonly Lock ConsoleLock = new();
     private readonly StringBuilder ConsoleHistory = new();
     public double HistoryVerticalOffset;
-    private readonly MainViewModel MainViewModel;
     private readonly IContentDialogService DialogService;
-    private readonly IServiceScope Scope;
 
     #endregion
 
     #region Propriétés
 
-    public IDownloadOptions Options { get; }
+    public DownloadOptionsViewModel Options { get; }
 
     #endregion
 
@@ -70,6 +62,8 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
     public partial TimeSpan TotalTime { get; set; } = TimeSpan.Zero;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPending))]
+    [NotifyPropertyChangedFor(nameof(IsNotPending))]
     [NotifyCanExecuteChangedFor(nameof(ChangeOutputDirectoryCommand))]
     [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
     public partial DownloadStatus Status { get; set; } = DownloadStatus.Pending;
@@ -81,6 +75,12 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
     public string FormattedTime => $"{CurrentTime:hh\\:mm\\:ss} / {TotalTime:hh\\:mm\\:ss}";
 
     public string FileName => Path.GetFileName(OutputPath) ?? string.Empty;
+
+    public bool IsPending => Status == DownloadStatus.Pending;
+
+    public bool IsNotPending => Status != DownloadStatus.Pending;
+
+    IDownloadOptions IDownloadItem.Options => Options;
 
     #endregion
 
@@ -96,42 +96,29 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
 
     public event Action<string>? ConsoleNewLine;
 
+    public event Action? DeleteRequested;
+
+    public event Action? CanAddToQueueChanged;
+
+    partial void OnUrlChanged(string value)
+    {
+        CanAddToQueueChanged?.Invoke();
+    }
+
+    partial void OnOutputPathChanged(string value)
+    {
+        CanAddToQueueChanged?.Invoke();
+    }
+
     #endregion
 
     #region Commandes
 
-    private bool CanMoveUp() => MainViewModel.Downloads.Count > 1
-                             && MainViewModel.Downloads.First() != this;
-
-    [RelayCommand(CanExecute = nameof(CanMoveUp))]
-    private void MoveUp()
+    [RelayCommand]
+    private async Task OpenDownloadOptions()
     {
-        int index = MainViewModel.Downloads.IndexOf(this);
-
-        MainViewModel.Downloads.Move(index, index - 1);
-
-        if (index == 1)
-            MainViewModel.Downloads[0].MoveUpCommand.NotifyCanExecuteChanged();
-
-        if (index == MainViewModel.Downloads.Count - 1)
-            MainViewModel.Downloads[^1].MoveDownCommand.NotifyCanExecuteChanged();
-    }
-
-    private bool CanMoveDown() => MainViewModel.Downloads.Count > 1
-                               && MainViewModel.Downloads.Last() != this;
-
-    [RelayCommand(CanExecute = nameof(CanMoveDown))]
-    private void MoveDown()
-    {
-        int index = MainViewModel.Downloads.IndexOf(this);
-
-        MainViewModel.Downloads.Move(index, index + 1);
-
-        if (index == 0)
-            MainViewModel.Downloads[0].MoveUpCommand.NotifyCanExecuteChanged();
-
-        if (index == MainViewModel.Downloads.Count - 2)
-            MainViewModel.Downloads[^1].MoveDownCommand.NotifyCanExecuteChanged();
+        DownloadOptionsDialog dialog = new(this);
+        await DialogService.ShowAsync(dialog, CancellationToken.None);
     }
 
     [RelayCommand]
@@ -173,24 +160,8 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
 
         ContentDialogResult result = await DialogService.ShowAsync(dialog, CancellationToken.None);
 
-        if (result != ContentDialogResult.Primary)
-            return;
-
-        bool wasFirst = MainViewModel.Downloads.FirstOrDefault() == this;
-        bool wasLast = MainViewModel.Downloads.LastOrDefault() == this;
-        bool removed = MainViewModel.Downloads.Remove(this);
-
-        if (removed && MainViewModel.Downloads.Count > 0)
-        {
-            if (wasFirst)
-                // Le nouvel élément en tête ne peut plus monter.
-                MainViewModel.Downloads[0].MoveUpCommand.NotifyCanExecuteChanged();
-            else if (wasLast)
-                // Le nouvel élément en fin de liste ne peut plus descendre.
-                MainViewModel.Downloads[^1].MoveDownCommand.NotifyCanExecuteChanged();
-        }
-
-        Dispose(); // Ne pas oublier de dispose pour libérer le scope
+        if (result == ContentDialogResult.Primary)
+            DeleteRequested?.Invoke();
     }
 
     #endregion
@@ -244,11 +215,6 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
         {
             ConsoleHistory.Clear();
         }
-    }
-
-    public void Dispose()
-    {
-        Scope.Dispose();
     }
 
     #endregion

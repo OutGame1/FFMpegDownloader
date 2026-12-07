@@ -1,0 +1,293 @@
+﻿<ui:ContentDialog x:Class="FFMpegDownloader.Dialogs.DownloadOptionsDialog"
+                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                  xmlns:vm="clr-namespace:FFMpegDownloader.ViewModels"
+                  mc:Ignorable="d"
+                  d:DataContext="{d:DesignInstance Type=vm:DownloadItemViewModel}"
+                  ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                  CloseButtonText="Fermer"
+                  DefaultButton="Close">
+
+    <ui:ContentDialog.Style>
+        <Style TargetType="{x:Type ui:ContentDialog}"
+               BasedOn="{StaticResource {x:Type ui:ContentDialog}}">
+
+            <!-- Titre -->
+            <Setter Property="Title"
+                    Value="Options avancées" />
+
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsNotPending}"
+                             Value="True">
+                    <!-- Titre en lecture seule -->
+                    <Setter Property="Title"
+                            Value="Options avancées (lecture seule)" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </ui:ContentDialog.Style>
+
+    <TabControl MinWidth="760"
+                MaxHeight="760">
+
+        <!-- HTTP -->
+        <TabItem>
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="Globe24"
+                                   Margin="0,0,8,0" />
+                    <TextBlock Text="Requête HTTP"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </TabItem.Header>
+
+            <Grid Margin="0,16,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Introduction -->
+                <StackPanel Grid.Row="0"
+                            Margin="0,0,0,20">
+                    <TextBlock Text="En-têtes HTTP"
+                               FontSize="20"
+                               FontWeight="SemiBold" />
+
+                    <TextBlock Text="Ajoutez des en-têtes personnalisés à la requête utilisée pour récupérer le média."
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap"
+                               Margin="0,6,0,0" />
+                </StackPanel>
+
+                <!-- Zone de saisie des en-têtes -->
+                <Grid Grid.Row="1"
+                      Visibility="{Binding IsPending, Converter={StaticResource BooleanToVisibilityConverter}}"
+                      Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <ui:TextBox Text="{Binding Options.HeaderName, UpdateSourceTrigger=PropertyChanged}"
+                                Height="36"
+                                Margin="0,0,8,0"
+                                VerticalContentAlignment="Center"
+                                PlaceholderText="Clé" />
+
+                    <ui:TextBox Grid.Column="1"
+                                Text="{Binding Options.HeaderValue, UpdateSourceTrigger=PropertyChanged}"
+                                Height="36"
+                                Margin="0,0,8,0"
+                                VerticalContentAlignment="Center"
+                                PlaceholderText="Valeur" />
+
+                    <Button Grid.Column="2"
+                            Content="Ajouter"
+                            Command="{Binding Options.AddHeaderCommand}"
+                            Height="36"
+                            Padding="16,0" />
+                </Grid>
+
+                <!-- Liste défilante -->
+                <ScrollViewer Grid.Row="2"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              CanContentScroll="False">
+
+                    <ItemsControl x:Name="HeadersItemsControl"
+                                  ItemsSource="{Binding Options.Headers}"
+                                  HorizontalContentAlignment="Stretch">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,0,8,8"
+                                        Padding="8"
+                                        CornerRadius="6"
+                                        Background="{DynamicResource ControlFillColorDefaultBrush}">
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBox Grid.Column="0"
+                                                 Text="{Binding Key, Mode=OneWay}"
+                                                 IsReadOnly="True"
+                                                 Height="36"
+                                                 Margin="0,0,8,0"
+                                                 ToolTip="Nom de l'en-tête" />
+
+                                        <TextBox Grid.Column="1"
+                                                 Text="{Binding Value, Mode=OneWay}"
+                                                 IsReadOnly="True"
+                                                 Height="36"
+                                                 Margin="0,0,8,0"
+                                                 ToolTip="Valeur de l'en-tête" />
+
+                                        <Button Grid.Column="2"
+                                                Height="36"
+                                                FontSize="12"
+                                                Visibility="{Binding DataContext.IsPending,
+                                                             Converter={StaticResource BooleanToVisibilityConverter},
+                                                             Source={x:Reference HeadersItemsControl}}"
+                                                Content="❌"
+                                                Command="{Binding DataContext.Options.DeleteHeaderCommand, Source={x:Reference HeadersItemsControl}}"
+                                                CommandParameter="{Binding}"
+                                                ToolTip="Supprimer cet en-tête" />
+
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </TabItem>
+
+        <!-- MÉTADONNÉES -->
+        <TabItem>
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="Tag24"
+                                   Margin="0,0,8,0" />
+                    <TextBlock Text="Métadonnées"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </TabItem.Header>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+
+                <Grid Margin="0,16,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Introduction -->
+                    <StackPanel Margin="0,0,0,24">
+                        <TextBlock Text="Informations du média"
+                                   FontSize="20"
+                                   FontWeight="SemiBold" />
+
+                        <TextBlock Text="Ces informations seront intégrées au fichier vidéo de sortie."
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,6,0,0" />
+                    </StackPanel>
+
+                    <!-- Champs -->
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Titre -->
+                        <StackPanel Grid.Row="0"
+                                    Grid.Column="0"
+                                    Margin="0,0,12,16">
+                            <TextBlock Text="Titre"
+                                       FontWeight="SemiBold"
+                                       Margin="0,0,0,6" />
+                            <ui:TextBox Text="{Binding Options.Title, UpdateSourceTrigger=PropertyChanged}"
+                                        IsReadOnly="{Binding IsNotPending}"
+                                        Height="36"
+                                        VerticalContentAlignment="Center"
+                                        PlaceholderText="Titre du média" />
+                        </StackPanel>
+
+                        <!-- Artiste -->
+                        <StackPanel Grid.Row="0"
+                                    Grid.Column="1"
+                                    Margin="12,0,0,16">
+                            <TextBlock Text="Artiste"
+                                       FontWeight="SemiBold"
+                                       Margin="0,0,0,6" />
+                            <ui:TextBox Text="{Binding Options.Artist, UpdateSourceTrigger=PropertyChanged}"
+                                        IsReadOnly="{Binding IsNotPending}"
+                                        Height="36"
+                                        VerticalContentAlignment="Center"
+                                        PlaceholderText="Nom de l'artiste" />
+                        </StackPanel>
+
+                        <!-- Album -->
+                        <StackPanel Grid.Row="1"
+                                    Grid.Column="0"
+                                    Margin="0,0,12,16">
+                            <TextBlock Text="Album"
+                                       FontWeight="SemiBold"
+                                       Margin="0,0,0,6" />
+                            <ui:TextBox Text="{Binding Options.Album, UpdateSourceTrigger=PropertyChanged}"
+                                        IsReadOnly="{Binding IsNotPending}"
+                                        Height="36"
+                                        VerticalContentAlignment="Center"
+                                        PlaceholderText="Nom de l'album" />
+                        </StackPanel>
+
+                        <!-- Date -->
+                        <StackPanel Grid.Row="1"
+                                    Grid.Column="1"
+                                    Margin="12,0,0,16">
+                            <TextBlock Text="Date"
+                                       FontWeight="SemiBold"
+                                       Margin="0,0,0,6" />
+                            <ui:TextBox Text="{Binding Options.Date, UpdateSourceTrigger=PropertyChanged}"
+                                        IsReadOnly="{Binding IsNotPending}"
+                                        Height="36"
+                                        VerticalContentAlignment="Center"
+                                        PlaceholderText="Ex. 2026" />
+                        </StackPanel>
+
+                        <!-- Genre -->
+                        <StackPanel Grid.Row="2"
+                                    Grid.Column="0"
+                                    Margin="0,0,12,0">
+                            <TextBlock Text="Genre"
+                                       FontWeight="SemiBold"
+                                       Margin="0,0,0,6" />
+                            <ui:TextBox Text="{Binding Options.Genre, UpdateSourceTrigger=PropertyChanged}"
+                                        IsReadOnly="{Binding IsNotPending}"
+                                        Height="36"
+                                        VerticalContentAlignment="Center"
+                                        PlaceholderText="Ex. Action, Comédie..." />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Commentaire -->
+                    <StackPanel Grid.Row="2"
+                                Margin="0,20,0,0">
+                        <TextBlock Text="Commentaire"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,0,6" />
+
+                        <ui:TextBox Text="{Binding Options.Comment, UpdateSourceTrigger=PropertyChanged}"
+                                    IsReadOnly="{Binding IsNotPending}"
+                                    MinHeight="90"
+                                    AcceptsReturn="True"
+                                    TextWrapping="Wrap"
+                                    VerticalScrollBarVisibility="Auto"
+                                    VerticalContentAlignment="Top"
+                                    Padding="8"
+                                    PlaceholderText="Ajoutez une description ou des informations complémentaires..." />
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+        </TabItem>
+    </TabControl>
+</ui:ContentDialog>
