@@ -134,7 +134,7 @@ public sealed partial class MainWindow : FluentWindow
     /// </summary>
     private void OnConsoleSplitterPreviewMouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (e.ChangedButton != MouseButton.Left)
+        if (e.ChangedButton is not MouseButton.Left)
             return;
 
         e.Handled = true;
@@ -146,7 +146,7 @@ public sealed partial class MainWindow : FluentWindow
         }
         else
         {
-            ConsoleColumn.Width = new GridLength(0);
+            ConsoleColumn.Width = new GridLength(0, GridUnitType.Star);
         }
     }
 

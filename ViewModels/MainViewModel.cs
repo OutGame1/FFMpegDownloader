@@ -16,10 +16,12 @@ namespace FFMpegDownloader.ViewModels;
 public sealed partial class MainViewModel : ObservableObject
 {
 
-    public MainViewModel(IServiceScopeFactory scopeFactory,
+    public MainViewModel(GlobalOptionsViewModel globalOptions,
+                         IServiceScopeFactory scopeFactory,
                          ICurlParserService curlParserService,
                          IContentDialogService dialogService)
     {
+        GlobalOptions = globalOptions;
         ScopeFactory = scopeFactory;
         CurlParserService = curlParserService;
         DialogService = dialogService;
@@ -41,6 +43,12 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IContentDialogService DialogService;
     private CancellationTokenSource? QueueCancellation;
     private DownloadItemViewModel? CurrentDownload;
+
+    #endregion
+
+    #region Propriétés
+
+    public GlobalOptionsViewModel GlobalOptions { get; }
 
     #endregion
 
@@ -66,9 +74,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool IsScrollConsoleToEndButtonVisible { get; set; }
-
-    [ObservableProperty]
-    public partial bool WrapFFMpegConsole { get; set; }
 
     #endregion
 
@@ -145,7 +150,7 @@ public sealed partial class MainViewModel : ObservableObject
 
             while (IsQueueRunning && !cancellationToken.IsCancellationRequested)
             {
-                DownloadItemViewModel? download = Downloads.FirstOrDefault(d => d.Status is DownloadStatus.Pending);
+                DownloadItemViewModel? download = Downloads.FirstOrDefault(d => d.IsPending);
 
                 if (download == null)
                     break;

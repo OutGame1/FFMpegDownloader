@@ -17,10 +17,12 @@ namespace FFMpegDownloader.ViewModels;
 public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadItem
 {
 
-    public DownloadItemViewModel(DownloadOptionsViewModel options,
+    public DownloadItemViewModel(GlobalOptionsViewModel globalOptions,
+                                 DownloadOptionsViewModel options,
                                  IFFMpegService ffmpegService,
                                  IContentDialogService dialogService)
     {
+        GlobalOptions = globalOptions;
         FFMpegService = ffmpegService;
         DialogService = dialogService;
         Options = options;
@@ -34,6 +36,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
     private readonly Lock ConsoleLock = new();
     private readonly StringBuilder ConsoleHistory = new();
     public double HistoryVerticalOffset;
+    private readonly GlobalOptionsViewModel GlobalOptions;
     private readonly IFFMpegService FFMpegService;
     private readonly IContentDialogService DialogService;
     private CancellationTokenSource? Cancellation;
@@ -83,7 +86,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
 
     public string FormattedTime => $"{CurrentTime:hh\\:mm\\:ss} / {TotalTime:hh\\:mm\\:ss}";
 
-    public string FileName => Path.GetFileName(OutputPath) ?? string.Empty;
+    public string FileName => Path.GetFileName(OutputPath);
 
     public bool IsPending => Status is DownloadStatus.Pending;
 
@@ -162,6 +165,8 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
     /// <param name="value">La nouvelle valeur.</param>
     partial void OnOutputPathChanged(string value)
     {
+        if (GlobalOptions.SetTitleWithFileName)
+            Options.Title = Path.GetFileNameWithoutExtension(value);
         CanAddToQueueChanged?.Invoke();
     }
 
@@ -293,7 +298,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
     {
         SaveFileDialog dialog = OutputFileDialogFactory.Create(OutputPath, Url);
 
-        if (dialog.ShowDialog() == DialogResult.OK)
+        if (dialog.ShowDialog() is DialogResult.OK)
             OutputPath = dialog.FileName;
     }
 
@@ -307,7 +312,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
 
         ContentDialogResult result = await DialogService.ShowAsync(dialog, CancellationToken.None);
 
-        if (result == ContentDialogResult.Primary)
+        if (result is ContentDialogResult.Primary)
             DeleteRequested?.Invoke();
     }
 

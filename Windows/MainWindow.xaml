@@ -57,11 +57,40 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <TextBlock Text="Ajouter un téléchargement"
-                           FontSize="28"
-                           FontWeight="Bold"
-                           Foreground="White"
-                           Margin="0,0,0,8" />
+                <Grid Grid.Row="0"
+                      Margin="0,0,0,8">
+                    <TextBlock Grid.Column="0"
+                               HorizontalAlignment="Left"
+                               Text="Ajouter un téléchargement"
+                               FontSize="28"
+                               FontWeight="Bold"
+                               Foreground="White"
+                               TextTrimming="CharacterEllipsis" />
+
+                    <ui:DropDownButton Grid.Column="1"
+                                       DataContext="{Binding GlobalOptions}"
+                                       HorizontalAlignment="Right"
+                                       Background="Transparent"
+                                       BorderThickness="0"
+                                       Padding="6"
+                                       ToolTip="Options des téléchargements">
+
+                        <ui:DropDownButton.Icon>
+                            <ui:SymbolIcon Symbol="Settings24"
+                                           Width="20"
+                                           Height="20"
+                                           FontSize="18" />
+                        </ui:DropDownButton.Icon>
+
+                        <ui:DropDownButton.Flyout>
+                            <ContextMenu>
+                                <MenuItem Header='Automatiquement renseigner la métadonnée "Titre" avec le nom du fichier'
+                                          IsCheckable="True"
+                                          IsChecked="{Binding SetTitleWithFileName}" />
+                            </ContextMenu>
+                        </ui:DropDownButton.Flyout>
+                    </ui:DropDownButton>
+                </Grid>
 
                 <Border Grid.Row="1"
                         Background="#252525"
@@ -198,7 +227,7 @@
                                 <MenuItem Header="Options du téléchargement"
                                           Command="{Binding OpenDownloadOptionsCommand}">
                                     <MenuItem.Icon>
-                                        <ui:SymbolIcon Symbol="Settings24" />
+                                        <ui:SymbolIcon Symbol="Wrench24" />
                                     </MenuItem.Icon>
                                 </MenuItem>
 
@@ -588,6 +617,7 @@
                                TextTrimming="CharacterEllipsis" />
 
                     <ui:DropDownButton Grid.Column="1"
+                                       DataContext="{Binding GlobalOptions}"
                                        HorizontalAlignment="Right"
                                        Background="Transparent"
                                        BorderThickness="0"
@@ -595,7 +625,7 @@
                                        ToolTip="Options de la console">
 
                         <ui:DropDownButton.Icon>
-                            <ui:SymbolIcon Symbol="Settings24"
+                            <ui:SymbolIcon Symbol="SettingsChat24"
                                            Width="20"
                                            Height="20"
                                            FontSize="18" />
@@ -624,7 +654,7 @@
                                                Padding="12"
                                                Background="Transparent"
                                                Foreground="#D1D5DB"
-                                               WordWrap="{Binding WrapFFMpegConsole}"
+                                               WordWrap="{Binding GlobalOptions.WrapFFMpegConsole}"
                                                ScrollViewer.ScrollChanged="OnFFMpegConsoleScrollChanged"
                                                LineNumbersForeground="AntiqueWhite"
                                                VerticalScrollBarVisibility="Auto"

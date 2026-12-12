@@ -38,6 +38,7 @@ public sealed partial class App : Application
 
         // ViewModels
         services.AddSingleton<MainViewModel>()
+                .AddSingleton<GlobalOptionsViewModel>()
                 .AddScoped<DownloadOptionsViewModel>()
                 .AddScoped<DownloadItemViewModel>()
                 .AddTransient<CurlImportViewModel>();
