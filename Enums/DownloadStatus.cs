@@ -9,6 +9,6 @@ public enum DownloadStatus
     Downloading,
     Analyzing,
     Completed,
-    Paused,
+    Cancelled,
     Failed
 }

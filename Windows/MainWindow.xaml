@@ -89,7 +89,7 @@
                                 </Grid.ColumnDefinitions>
 
                                 <TextBox Grid.Column="0"
-                                         Text="{Binding CurrentDownload.Url, UpdateSourceTrigger=PropertyChanged}"
+                                         Text="{Binding FormDownload.Url, UpdateSourceTrigger=PropertyChanged}"
                                          Height="36"
                                          Margin="0,0,10,0" />
 
@@ -119,11 +119,11 @@
                                          Height="36"
                                          Margin="0,0,10,0"
                                          IsReadOnly="True"
-                                         Text="{Binding CurrentDownload.OutputPath, UpdateSourceTrigger=PropertyChanged}" />
+                                         Text="{Binding FormDownload.OutputPath, UpdateSourceTrigger=PropertyChanged}" />
 
                                 <Button Grid.Column="1"
                                         Content="Parcourir"
-                                        Command="{Binding CurrentDownload.ChangeOutputDirectoryCommand}"
+                                        Command="{Binding FormDownload.ChangeOutputDirectoryCommand}"
                                         Height="36"
                                         Padding="16,0" />
                             </Grid>
@@ -131,7 +131,7 @@
 
                         <Button Grid.Row="2"
                                 Content="Options avancées"
-                                Command="{Binding CurrentDownload.OpenDownloadOptionsCommand}"
+                                Command="{Binding FormDownload.OpenDownloadOptionsCommand}"
                                 HorizontalAlignment="Left"
                                 Height="36"
                                 Padding="16,0"
@@ -201,9 +201,9 @@
                                         <ui:SymbolIcon Symbol="Settings24" />
                                     </MenuItem.Icon>
                                 </MenuItem>
-                                
+
                                 <Separator />
-                                
+
                                 <MenuItem Header="Ouvrir le répertoire de destination"
                                           Command="{Binding OpenOutputDirectoryCommand}">
                                     <MenuItem.Icon>
@@ -448,17 +448,24 @@
                                                 Value="CheckmarkCircle24" />
                                     </DataTrigger>
 
+                                    <!-- Annulé -->
                                     <DataTrigger Binding="{Binding Status}"
-                                                 Value="{x:Static enums:DownloadStatus.Paused}">
+                                                 Value="{x:Static enums:DownloadStatus.Cancelled}">
+                                        <Setter TargetName="StatusIndicator"
+                                                Property="Background"
+                                                Value="#F59E0B" />
+                                        <Setter TargetName="StatusBadge"
+                                                Property="Background"
+                                                Value="#783F0B" />
                                         <Setter TargetName="StatusText"
                                                 Property="Text"
-                                                Value="En pause" />
+                                                Value="Annulé" />
                                         <Setter TargetName="StatusIcon"
                                                 Property="Symbol"
-                                                Value="PauseCircle24" />
+                                                Value="DismissCircle24" />
                                     </DataTrigger>
 
-                                    <!-- Erreur -->
+                                    <!-- Échec -->
                                     <DataTrigger Binding="{Binding Status}"
                                                  Value="{x:Static enums:DownloadStatus.Failed}">
                                         <Setter TargetName="StatusIndicator"

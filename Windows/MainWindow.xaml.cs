@@ -56,16 +56,12 @@ public sealed partial class MainWindow : FluentWindow
 
     private async void OnClosing(object? sender, CancelEventArgs e)
     {
-        if (!MainViewModel.IsQueueRunning)
-            return;
-
         e.Cancel = true;
-
         Closing -= OnClosing;
 
         try
         {
-            await MainViewModel.StopQueueAsync();
+            await MainViewModel.StopQueueAsync(cancelCurrentDownload: true);
         }
         finally
         {

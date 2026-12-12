@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FFMpegCore;
+using FFMpegDownloader.Dialogs;
 using FFMpegDownloader.Enums;
 using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Models;
@@ -8,6 +9,8 @@ using FFMpegDownloader.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using Wpf.Ui;
+using Wpf.Ui.Controls;
 
 namespace FFMpegDownloader.ViewModels;
 
@@ -16,13 +19,15 @@ public sealed partial class MainViewModel : ObservableObject
 
     public MainViewModel(IServiceScopeFactory scopeFactory,
                          IFFMpegService ffmpegService,
-                         ICurlParserService curlParserService)
+                         ICurlParserService curlParserService,
+                         IContentDialogService dialogService)
     {
         ScopeFactory = scopeFactory;
         FFMpegService = ffmpegService;
         CurlParserService = curlParserService;
+        DialogService = dialogService;
 
-        (CurrentDownload, Scope) = CreateDownload();
+        (FormDownload, Scope) = CreateDownload();
 
         Downloads.CollectionChanged += (_, _) =>
         {
@@ -37,8 +42,9 @@ public sealed partial class MainViewModel : ObservableObject
     private IServiceScope Scope;
     private readonly IFFMpegService FFMpegService;
     private readonly ICurlParserService CurlParserService;
+    private readonly IContentDialogService DialogService;
     private CancellationTokenSource? QueueCancellation;
-    private TaskCompletionSource? QueueCompletion;
+    private DownloadItemViewModel? CurrentDownload;
 
     #endregion
 
@@ -47,7 +53,8 @@ public sealed partial class MainViewModel : ObservableObject
     public ObservableCollection<DownloadItemViewModel> Downloads { get; } = [];
 
     [ObservableProperty]
-    public partial DownloadItemViewModel CurrentDownload { get; set; }
+    [NotifyCanExecuteChangedFor(nameof(AddToQueueCommand))]
+    public partial DownloadItemViewModel FormDownload { get; set; }
 
     [ObservableProperty]
     public partial DownloadItemViewModel? SelectedDownload { get; set; }
@@ -101,9 +108,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     /// <returns>Un booléen indiquant si le téléchargement courant peut être ajouté à la file d'attente.</returns>
     private bool CanAddToQueue() =>
-            !string.IsNullOrWhiteSpace(CurrentDownload.Url)
-         && !string.IsNullOrWhiteSpace(CurrentDownload.OutputPath)
-         && Uri.TryCreate(CurrentDownload.Url, UriKind.Absolute, out Uri? uri)
+            !string.IsNullOrWhiteSpace(FormDownload.Url)
+         && !string.IsNullOrWhiteSpace(FormDownload.OutputPath)
+         && Uri.TryCreate(FormDownload.Url, UriKind.Absolute, out Uri? uri)
          && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 
     /// <summary>
@@ -112,12 +119,8 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanAddToQueue))]
     private void AddToQueue()
     {
-        Downloads.Add(CurrentDownload);
-        (CurrentDownload, Scope) = CreateDownload();
-
-        // Vu qu'on recréer une instance d'un téléchargement,
-        // on rafraîchit la commande pour griser le bouton
-        AddToQueueCommand.NotifyCanExecuteChanged();
+        Downloads.Add(FormDownload);
+        (FormDownload, Scope) = CreateDownload();
     }
 
     /// <summary>
@@ -137,56 +140,48 @@ public sealed partial class MainViewModel : ObservableObject
 
         IsQueueRunning = true;
         QueueCancellation = new CancellationTokenSource();
-        QueueCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
         CancellationToken cancellationToken = QueueCancellation.Token;
 
         try
         {
-            while (!cancellationToken.IsCancellationRequested)
+            if (CurrentDownload is not null)
+                await CurrentDownload.WaitForCompletion(cancellationToken);
+
+            while (IsQueueRunning && !cancellationToken.IsCancellationRequested)
             {
-                DownloadItemViewModel? download = Downloads.FirstOrDefault(d => d.Status == DownloadStatus.Pending);
+                DownloadItemViewModel? download = Downloads.FirstOrDefault(d => d.Status is DownloadStatus.Pending);
 
                 if (download == null)
                     break;
 
-                await Download(download, cancellationToken);
+                Task downloadTask = Download(download);
+                await downloadTask.WaitAsync(cancellationToken);
             }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // La file d'attente a été arrêtée.
         }
         finally
         {
             QueueCancellation.Dispose();
             QueueCancellation = null;
             IsQueueRunning = false;
-            QueueCompletion.TrySetResult();
-            QueueCompletion = null;
         }
     }
 
     /// <summary>
-    /// Arrête la file d'attente.
+    /// Comamnde qui demande confirmation avant d'arrêter la file d'attente.
     /// </summary>
     [RelayCommand(CanExecute = nameof(IsQueueRunning))]
-    public async Task StopQueueAsync()
+    private async Task StopQueue()
     {
-        if (!IsQueueRunning)
-            return;
+        StopQueueConfirmationDialog dialog = new();
 
-        try
-        {
-            LoadingMessage = "Arrêt de la file d'attente...";
+        ContentDialogResult result = await DialogService.ShowAsync(dialog, CancellationToken.None);
 
-            Task? completionTask = QueueCompletion?.Task;
-
-            QueueCancellation?.Cancel();
-
-            if (completionTask is not null)
-                await completionTask;
-        }
-        finally
-        {
-            LoadingMessage = string.Empty;
-        }
+        if (result == ContentDialogResult.Primary)
+            await StopQueueAsync(dialog.CancelCurrentDownload);
     }
 
     /// <summary>
@@ -204,12 +199,12 @@ public sealed partial class MainViewModel : ObservableObject
         {
             CurlRequest request = CurlParserService.Parse(window.CommandText);
 
-            CurrentDownload.Url = request.Url;
-            CurrentDownload.Options.Reset();
+            FormDownload.Url = request.Url;
+            FormDownload.Options.Reset();
 
             foreach (KeyValuePair<string, string> header in request.Headers)
             {
-                CurrentDownload.Options.Headers.Add(header);
+                FormDownload.Options.Headers.Add(header);
             }
         }
         catch (Exception exception)
@@ -248,11 +243,13 @@ public sealed partial class MainViewModel : ObservableObject
     /// Analyse puis télécharge un élément en mettant à jour son état et sa console.
     /// </summary>
     /// <param name="download">Le média à télécharger.</param>
-    /// <param name="cancellationToken">Un jeton d'annulation.</param>
-    private async Task Download(DownloadItemViewModel download, CancellationToken cancellationToken)
+    private async Task Download(DownloadItemViewModel download)
     {
         if (download.Status != DownloadStatus.Pending)
             return;
+
+        CancellationToken cancellationToken = download.Start();
+        CurrentDownload = download;
 
         try
         {
@@ -274,14 +271,55 @@ public sealed partial class MainViewModel : ObservableObject
             if (success)
                 download.Status = DownloadStatus.Completed;
             else if (cancellationToken.IsCancellationRequested)
-                download.Status = DownloadStatus.Paused;
+                download.Status = DownloadStatus.Cancelled;
             else
                 download.Status = DownloadStatus.Failed;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            download.Status = DownloadStatus.Cancelled;
         }
         catch (Exception ex)
         {
             download.Status = DownloadStatus.Failed;
             download.ReportConsole(ex.Message);
+        }
+        finally
+        {
+            download.Complete();
+            CurrentDownload = null;
+        }
+    }
+
+    /// <summary>
+    /// Arrête la file d'attente.
+    /// </summary>
+    /// <param name="cancelCurrentDownload">Indique si on souhaite annuler le téléchargement en cours.</param>
+    public async Task StopQueueAsync(bool cancelCurrentDownload = false)
+    {
+        IsQueueRunning = false;
+        QueueCancellation?.Cancel();
+
+        if (cancelCurrentDownload)
+            await CancelCurrentDownload();
+    }
+
+    /// <summary>
+    /// Annule le téléchargement en cours.
+    /// </summary>
+    private async Task CancelCurrentDownload()
+    {
+        if (CurrentDownload is null || !CurrentDownload.IsRunning)
+            return;
+
+        try
+        {
+            LoadingMessage = "Arrêt du téléchargement en cours...";
+            await CurrentDownload.Cancel();
+        }
+        finally
+        {
+            LoadingMessage = string.Empty;
         }
     }
 

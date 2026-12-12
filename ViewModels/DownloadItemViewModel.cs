@@ -32,6 +32,8 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
     private readonly StringBuilder ConsoleHistory = new();
     public double HistoryVerticalOffset;
     private readonly IContentDialogService DialogService;
+    private CancellationTokenSource? Cancellation;
+    private TaskCompletionSource? Completion;
 
     #endregion
 
@@ -79,6 +81,8 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
     public bool IsPending => Status == DownloadStatus.Pending;
 
     public bool IsNotPending => Status != DownloadStatus.Pending;
+
+    public bool IsRunning => Completion is not null;
 
     IDownloadOptions IDownloadItem.Options => Options;
 
@@ -266,6 +270,36 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
         {
             ConsoleHistory.Clear();
         }
+    }
+
+    public CancellationToken Start()
+    {
+        Cancellation = new CancellationTokenSource();
+        Completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        return Cancellation.Token;
+    }
+
+    public async Task Cancel()
+    {
+        Cancellation?.Cancel();
+        await WaitForCompletion();
+    }
+
+    public async Task WaitForCompletion(CancellationToken cancellationToken = default)
+    {
+        if (Completion is not null)
+            await Completion.Task.WaitAsync(cancellationToken);
+    }
+
+    public void Complete()
+    {
+        Cancellation?.Dispose();
+        Cancellation = null;
+
+        TaskCompletionSource? completion = Completion;
+        Completion = null;
+
+        completion?.TrySetResult();
     }
 
     #endregion
