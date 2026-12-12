@@ -204,6 +204,33 @@
 
                                 <Separator />
 
+                                <MenuItem Header="Télécharger"
+                                          Command="{Binding StartDownloadCommand}">
+                                    <MenuItem.Icon>
+                                        <ui:SymbolIcon Symbol="Play24"
+                                                       Filled="True"
+                                                       Foreground="LimeGreen" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+
+                                <MenuItem Header="Arrêter"
+                                          Command="{Binding CancelDownloadCommand}">
+                                    <MenuItem.Icon>
+                                        <ui:SymbolIcon Symbol="Stop24"
+                                                       Filled="True"
+                                                       Foreground="Red" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+
+                                <MenuItem Header="Replacer en file d'attente"
+                                          Command="{Binding ResetDownloadCommand}">
+                                    <MenuItem.Icon>
+                                        <ui:SymbolIcon Symbol="ArrowReset24" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+
+                                <Separator />
+
                                 <MenuItem Header="Ouvrir le répertoire de destination"
                                           Command="{Binding OpenOutputDirectoryCommand}">
                                     <MenuItem.Icon>
@@ -446,6 +473,23 @@
                                         <Setter TargetName="StatusIcon"
                                                 Property="Symbol"
                                                 Value="CheckmarkCircle24" />
+                                    </DataTrigger>
+
+                                    <!-- Annulation -->
+                                    <DataTrigger Binding="{Binding Status}"
+                                                 Value="{x:Static enums:DownloadStatus.Cancelling}">
+                                        <Setter TargetName="StatusIndicator"
+                                                Property="Background"
+                                                Value="#F59E0B" />
+                                        <Setter TargetName="StatusBadge"
+                                                Property="Background"
+                                                Value="#783F0B" />
+                                        <Setter TargetName="StatusText"
+                                                Property="Text"
+                                                Value="Annulation..." />
+                                        <Setter TargetName="StatusIcon"
+                                                Property="Symbol"
+                                                Value="DismissCircle24" />
                                     </DataTrigger>
 
                                     <!-- Annulé -->

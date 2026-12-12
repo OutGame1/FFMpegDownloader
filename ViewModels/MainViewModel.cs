@@ -1,6 +1,5 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using FFMpegCore;
 using FFMpegDownloader.Dialogs;
 using FFMpegDownloader.Enums;
 using FFMpegDownloader.Interfaces;
@@ -18,12 +17,10 @@ public sealed partial class MainViewModel : ObservableObject
 {
 
     public MainViewModel(IServiceScopeFactory scopeFactory,
-                         IFFMpegService ffmpegService,
                          ICurlParserService curlParserService,
                          IContentDialogService dialogService)
     {
         ScopeFactory = scopeFactory;
-        FFMpegService = ffmpegService;
         CurlParserService = curlParserService;
         DialogService = dialogService;
 
@@ -40,7 +37,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     private readonly IServiceScopeFactory ScopeFactory;
     private IServiceScope Scope;
-    private readonly IFFMpegService FFMpegService;
     private readonly ICurlParserService CurlParserService;
     private readonly IContentDialogService DialogService;
     private CancellationTokenSource? QueueCancellation;
@@ -127,7 +123,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// Indique si la file d'attente peut être démarrée.
     /// </summary>
     /// <returns>Un booléen indiquant si la file d'attente peut être démarrée.</returns>
-    private bool CanStartQueue() => !IsQueueRunning && Downloads.Any(d => d.Status == DownloadStatus.Pending);
+    private bool CanStartQueue() => !IsQueueRunning && Downloads.Any(d => d.IsPending);
 
     /// <summary>
     /// Démarre la file d'attente et télécharge séquentiellement les éléments en attente.
@@ -154,7 +150,7 @@ public sealed partial class MainViewModel : ObservableObject
                 if (download == null)
                     break;
 
-                Task downloadTask = Download(download);
+                Task downloadTask = download.StartDownload();
                 await downloadTask.WaitAsync(cancellationToken);
             }
         }
@@ -228,6 +224,19 @@ public sealed partial class MainViewModel : ObservableObject
         DownloadItemViewModel download =
             scope.ServiceProvider.GetRequiredService<DownloadItemViewModel>();
 
+        download.DownloadStarted += () =>
+        {
+            SelectedDownload = download;
+            CurrentDownload = download;
+        };
+
+        download.DownloadCompleted += () =>
+        {
+            CurrentDownload = null;
+        };
+
+        download.StatusChanged += StartQueueCommand.NotifyCanExecuteChanged;
+
         download.CanAddToQueueChanged += AddToQueueCommand.NotifyCanExecuteChanged;
 
         download.DeleteRequested += () =>
@@ -237,58 +246,6 @@ public sealed partial class MainViewModel : ObservableObject
         };
 
         return (download, scope);
-    }
-
-    /// <summary>
-    /// Analyse puis télécharge un élément en mettant à jour son état et sa console.
-    /// </summary>
-    /// <param name="download">Le média à télécharger.</param>
-    private async Task Download(DownloadItemViewModel download)
-    {
-        if (download.Status != DownloadStatus.Pending)
-            return;
-
-        CancellationToken cancellationToken = download.Start();
-        CurrentDownload = download;
-
-        try
-        {
-            download.Status = DownloadStatus.Analyzing;
-            download.Progress = 0;
-            download.ClearConsole();
-            SelectedDownload = download;
-
-            IMediaAnalysis analysis = await FFMpegService.AnalyseAsync(download,
-                                                                       cancellationToken);
-
-            download.TotalTime = analysis.Duration;
-            download.Status = DownloadStatus.Downloading;
-
-            bool success = await FFMpegService.DownloadAsync(analysis,
-                                                             download,
-                                                             cancellationToken);
-
-            if (success)
-                download.Status = DownloadStatus.Completed;
-            else if (cancellationToken.IsCancellationRequested)
-                download.Status = DownloadStatus.Cancelled;
-            else
-                download.Status = DownloadStatus.Failed;
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            download.Status = DownloadStatus.Cancelled;
-        }
-        catch (Exception ex)
-        {
-            download.Status = DownloadStatus.Failed;
-            download.ReportConsole(ex.Message);
-        }
-        finally
-        {
-            download.Complete();
-            CurrentDownload = null;
-        }
     }
 
     /// <summary>
@@ -309,13 +266,15 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     private async Task CancelCurrentDownload()
     {
-        if (CurrentDownload is null || !CurrentDownload.IsRunning)
+        if (CurrentDownload is null || !CurrentDownload.IsBeingProcessed)
             return;
 
         try
         {
-            LoadingMessage = "Arrêt du téléchargement en cours...";
-            await CurrentDownload.Cancel();
+            LoadingMessage = "Annulation du téléchargement en cours...";
+
+            CurrentDownload.CancelDownload();
+            await CurrentDownload.WaitForCompletion();
         }
         finally
         {

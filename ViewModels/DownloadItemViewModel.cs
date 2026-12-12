@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FFMpegCore;
 using FFMpegDownloader.Dialogs;
 using FFMpegDownloader.Enums;
 using FFMpegDownloader.Factories;
@@ -16,11 +17,13 @@ namespace FFMpegDownloader.ViewModels;
 public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadItem
 {
 
-    public DownloadItemViewModel(DownloadOptionsViewModel downloadOptionsViewModel,
+    public DownloadItemViewModel(DownloadOptionsViewModel options,
+                                 IFFMpegService ffmpegService,
                                  IContentDialogService dialogService)
     {
+        FFMpegService = ffmpegService;
         DialogService = dialogService;
-        Options = downloadOptionsViewModel;
+        Options = options;
 
         CurrentTimeNotifier = new Progress<TimeSpan>(value => CurrentTime = value);
         ProgressNotifier = new Progress<double>(value => Progress = value);
@@ -31,6 +34,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
     private readonly Lock ConsoleLock = new();
     private readonly StringBuilder ConsoleHistory = new();
     public double HistoryVerticalOffset;
+    private readonly IFFMpegService FFMpegService;
     private readonly IContentDialogService DialogService;
     private CancellationTokenSource? Cancellation;
     private TaskCompletionSource? Completion;
@@ -66,6 +70,9 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsPending))]
     [NotifyPropertyChangedFor(nameof(IsNotPending))]
+    [NotifyCanExecuteChangedFor(nameof(StartDownloadCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CancelDownloadCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ResetDownloadCommand))]
     [NotifyCanExecuteChangedFor(nameof(ChangeOutputDirectoryCommand))]
     [NotifyCanExecuteChangedFor(nameof(DeleteDownloadCommand))]
     public partial DownloadStatus Status { get; set; } = DownloadStatus.Pending;
@@ -78,11 +85,14 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
 
     public string FileName => Path.GetFileName(OutputPath) ?? string.Empty;
 
-    public bool IsPending => Status == DownloadStatus.Pending;
+    public bool IsPending => Status is DownloadStatus.Pending;
 
-    public bool IsNotPending => Status != DownloadStatus.Pending;
+    public bool IsNotPending => !IsPending;
 
-    public bool IsRunning => Completion is not null;
+    public bool IsBeingProcessed => Status is DownloadStatus.Analyzing
+                                           or DownloadStatus.Downloading;
+
+    public bool IsNotBeingProcessed => !IsBeingProcessed;
 
     IDownloadOptions IDownloadItem.Options => Options;
 
@@ -99,6 +109,16 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
     #region Événements
 
     /// <summary>
+    /// Événement déclenché lorsque le téléchargement démarre.
+    /// </summary>
+    public event Action? DownloadStarted;
+
+    /// <summary>
+    /// Événement déclenché lorsque le téléchargement se termine (avec succès ou pas).
+    /// </summary>
+    public event Action? DownloadCompleted;
+
+    /// <summary>
     /// Événement déclenché lorsqu'une nouvelle ligne a été ajouté dans la console.
     /// </summary>
     public event Action<string>? ConsoleNewLine;
@@ -107,6 +127,20 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
     /// Événement déclenché lorsque le téléchargement a demandé à être supprimé.
     /// </summary>
     public event Action? DeleteRequested;
+
+    /// <summary>
+    /// Événement déclenché lorsque le statut du téléchargement a changé.
+    /// </summary>
+    public event Action? StatusChanged;
+
+    /// <summary>
+    /// Signale que le statut a changé.
+    /// </summary>
+    /// <param name="value">Le nouveau statut.</param>
+    partial void OnStatusChanged(DownloadStatus value)
+    {
+        StatusChanged?.Invoke();
+    }
 
     /// <summary>
     /// Événement déclenché lorsque la validité des critères d'ajout à la file peut avoir changé.
@@ -146,6 +180,93 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
     }
 
     /// <summary>
+    /// Analyse puis télécharge en mettant à jour l'état et la console.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(IsPending))]
+    public async Task StartDownload()
+    {
+        if (IsBeingProcessed)
+            return;
+
+        CancellationTokenSource cancellation = new();
+        CancellationToken cancellationToken = cancellation.Token;
+        TaskCompletionSource completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        try
+        {
+            Cancellation = cancellation;
+            Completion = completion;
+            Status = DownloadStatus.Analyzing;
+            Progress = 0;
+            ClearConsole();
+            DownloadStarted?.Invoke();
+
+            IMediaAnalysis analysis = await FFMpegService.AnalyseAsync(this, cancellationToken);
+
+            TotalTime = analysis.Duration;
+            Status = DownloadStatus.Downloading;
+
+            bool success = await FFMpegService.DownloadAsync(analysis,
+                                                             this,
+                                                             cancellationToken);
+
+            if (success)
+                Status = DownloadStatus.Completed;
+            else if (cancellationToken.IsCancellationRequested)
+                Status = DownloadStatus.Cancelled;
+            else
+                Status = DownloadStatus.Failed;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            Status = DownloadStatus.Cancelled;
+        }
+        catch (Exception ex)
+        {
+            Status = DownloadStatus.Failed;
+            ReportConsole(ex.Message);
+        }
+        finally
+        {
+            Cancellation = null;
+            cancellation.Dispose();
+
+            Completion = null;
+            completion.TrySetResult();
+
+            DownloadCompleted?.Invoke();
+        }
+    }
+
+    /// <summary>
+    /// Annule le téléchargement.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(IsBeingProcessed))]
+    public void CancelDownload()
+    {
+        if (Cancellation is null)
+            return;
+
+        Status = DownloadStatus.Cancelling;
+        Cancellation.Cancel();
+    }
+
+    /// <summary>
+    /// Indique si on peut replacer le téléchargement en file d'attente.
+    /// </summary>
+    /// <returns>Un booléen indiquant si on peut replacer le téléchargement en file d'attente.</returns>
+    private bool CanResetDownload() => IsNotPending && IsNotBeingProcessed;
+
+    /// <summary>
+    /// Définis le téléchargement comme en attente.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanResetDownload))]
+    private void ResetDownload()
+    {
+        Status = DownloadStatus.Pending;
+    }
+
+    /// <summary>
     /// Ouvre le dossier de destination du téléchargement.
     /// </summary>
     [RelayCommand]
@@ -165,16 +286,9 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
     }
 
     /// <summary>
-    /// Indique si on peut changer le dossier de destination du téléchargement.
-    /// </summary>
-    /// <returns>Un booléen indiquant si on peut changer le dossier de destination du téléchargement.</returns>
-    private bool CanChangeOutputDirectory() =>
-        Status == DownloadStatus.Pending;
-
-    /// <summary>
     /// Ouvre la fenêtre pour changer le dossier de destination du téléchargement.
     /// </summary>
-    [RelayCommand(CanExecute = nameof(CanChangeOutputDirectory))]
+    [RelayCommand(CanExecute = nameof(IsPending))]
     private void ChangeOutputDirectory()
     {
         SaveFileDialog dialog = OutputFileDialogFactory.Create(OutputPath, Url);
@@ -184,17 +298,9 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
     }
 
     /// <summary>
-    /// Indique si le téléchargement peut être supprimé.
-    /// </summary>
-    /// <returns>Un booléen indiquant si le téléchargement peut être supprimé.</returns>
-    private bool CanDeleteDownload() =>
-        Status != DownloadStatus.Downloading &&
-        Status != DownloadStatus.Analyzing;
-
-    /// <summary>
     /// Ouvre la popin pour confirmer la suppression du téléchargement.
     /// </summary>
-    [RelayCommand(CanExecute = nameof(CanDeleteDownload))]
+    [RelayCommand(CanExecute = nameof(IsNotBeingProcessed))]
     private async Task DeleteDownload()
     {
         DeleteDownloadDialog dialog = new(this);
@@ -209,6 +315,10 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
 
     #region Méthodes
 
+    /// <summary>
+    /// Ajoute un message à l'historique de la console et notifie l'écouteur actuel.
+    /// </summary>
+    /// <param name="message">Le message à ajouter et à signaler.</param>
     public void ReportConsole(string message)
     {
         string line = message + Environment.NewLine;
@@ -272,34 +382,14 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
         }
     }
 
-    public CancellationToken Start()
-    {
-        Cancellation = new CancellationTokenSource();
-        Completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        return Cancellation.Token;
-    }
-
-    public async Task Cancel()
-    {
-        Cancellation?.Cancel();
-        await WaitForCompletion();
-    }
-
+    /// <summary>
+    /// Attend la fin du téléchargement.
+    /// </summary>
+    /// <param name="cancellationToken">Un jeton d'annulation permettant d'arrêter d'attendre la fin du téléchargement.</param>
     public async Task WaitForCompletion(CancellationToken cancellationToken = default)
     {
         if (Completion is not null)
             await Completion.Task.WaitAsync(cancellationToken);
-    }
-
-    public void Complete()
-    {
-        Cancellation?.Dispose();
-        Cancellation = null;
-
-        TaskCompletionSource? completion = Completion;
-        Completion = null;
-
-        completion?.TrySetResult();
     }
 
     #endregion
