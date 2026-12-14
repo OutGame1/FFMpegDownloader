@@ -1,4 +1,5 @@
 ﻿using FFMpegCore;
+using FFMpegDownloader.Models;
 
 namespace FFMpegDownloader.Interfaces;
 
@@ -13,7 +14,7 @@ public interface IFFMpegService
     /// <param name="download">Le téléchargement à analyser.</param>
     /// <param name="cancellationToken">Un jeton d'annulation.</param>
     /// <returns>Un objet <see cref="IMediaAnalysis"/> représentant les informations du média analysé.</returns>
-    Task<IMediaAnalysis> AnalyseAsync(IDownloadItem download,
+    Task<IMediaAnalysis> AnalyseAsync(DownloadItem download,
                                       CancellationToken cancellationToken);
 
     /// <summary>
@@ -24,6 +25,9 @@ public interface IFFMpegService
     /// <param name="cancellationToken">Un jeton d'annulation.</param>
     /// <returns>Un booléen indiquant si le téléchargement a réussi.</returns>
     Task<bool> DownloadAsync(IMediaAnalysis analysis,
-                             IDownloadItem download,
+                             DownloadItem download,
+                             Action<string> onStandardError,
+                             IProgress<TimeSpan> onTimeProgress,
+                             IProgress<double> onPercentageProgress,
                              CancellationToken cancellationToken);
 }

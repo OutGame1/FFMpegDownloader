@@ -5,6 +5,7 @@ using FFMpegDownloader.Dialogs;
 using FFMpegDownloader.Enums;
 using FFMpegDownloader.Factories;
 using FFMpegDownloader.Interfaces;
+using FFMpegDownloader.Models;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -14,7 +15,7 @@ using Wpf.Ui.Controls;
 
 namespace FFMpegDownloader.ViewModels;
 
-public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadItem
+public sealed partial class DownloadItemViewModel : ObservableObject
 {
 
     public DownloadItemViewModel(GlobalOptionsViewModel globalOptions,
@@ -28,7 +29,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
         Options = options;
 
         CurrentTimeNotifier = new Progress<TimeSpan>(value => CurrentTime = value);
-        ProgressNotifier = new Progress<double>(value => Progress = value);
+        PercentageNotifier = new Progress<double>(value => Progress = value);
     }
 
     #region Champs
@@ -97,13 +98,11 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
 
     public bool IsNotBeingProcessed => !IsBeingProcessed;
 
-    IDownloadOptions IDownloadItem.Options => Options;
-
     #endregion
 
     #region Notifieurs
 
-    public IProgress<double> ProgressNotifier { get; }
+    public IProgress<double> PercentageNotifier { get; }
 
     public IProgress<TimeSpan> CurrentTimeNotifier { get; }
 
@@ -206,13 +205,18 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
             ClearConsole();
             DownloadStarted?.Invoke();
 
-            IMediaAnalysis analysis = await FFMpegService.AnalyseAsync(this, cancellationToken);
+            DownloadItem item = ToModel();
+
+            IMediaAnalysis analysis = await FFMpegService.AnalyseAsync(item, cancellationToken);
 
             TotalTime = analysis.Duration;
             Status = DownloadStatus.Downloading;
 
             bool success = await FFMpegService.DownloadAsync(analysis,
-                                                             this,
+                                                             item,
+                                                             ReportConsole,
+                                                             CurrentTimeNotifier,
+                                                             PercentageNotifier,
                                                              cancellationToken);
 
             if (success)
@@ -396,6 +400,18 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadI
         if (Completion is not null)
             await Completion.Task.WaitAsync(cancellationToken);
     }
+
+    public void FromModel(DownloadItem item)
+    {
+        Url = item.Url;
+        OutputPath = item.OutputPath;
+        Options.FromModel(item.Options);
+    }
+
+    public DownloadItem ToModel() => new(
+        Url,
+        OutputPath,
+        Options.ToModel());
 
     #endregion
 

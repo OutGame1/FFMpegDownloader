@@ -140,7 +140,7 @@
                                                              Source={x:Reference HeadersItemsControl}}"
                                                 Content="❌"
                                                 Command="{Binding DataContext.Options.DeleteHeaderCommand, Source={x:Reference HeadersItemsControl}}"
-                                                CommandParameter="{Binding}"
+                                                CommandParameter="{Binding Key}"
                                                 ToolTip="Supprimer cet en-tête" />
 
                                     </Grid>

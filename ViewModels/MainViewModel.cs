@@ -1,7 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FFMpegDownloader.Dialogs;
-using FFMpegDownloader.Enums;
 using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Models;
 using FFMpegDownloader.Windows;
@@ -10,6 +9,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
+using static FFMpegDownloader.SettingsManager;
 
 namespace FFMpegDownloader.ViewModels;
 
@@ -26,7 +26,11 @@ public sealed partial class MainViewModel : ObservableObject
         CurlParserService = curlParserService;
         DialogService = dialogService;
 
+        Saving += SaveDownloads;
+
         (FormDownload, Scope) = CreateDownload();
+
+        Downloads = new(LoadDownloads());
 
         Downloads.CollectionChanged += (_, _) =>
         {
@@ -54,7 +58,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     #region Propriétés observables
 
-    public ObservableCollection<DownloadItemViewModel> Downloads { get; } = [];
+    public ObservableCollection<DownloadItemViewModel> Downloads { get; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddToQueueCommand))]
@@ -285,6 +289,21 @@ public sealed partial class MainViewModel : ObservableObject
         {
             LoadingMessage = string.Empty;
         }
+    }
+
+    private IEnumerable<DownloadItemViewModel> LoadDownloads()
+    {
+        return Settings.Downloads.Select(item =>
+        {
+            (DownloadItemViewModel download, _) = CreateDownload();
+            download.FromModel(item);
+            return download;
+        });
+    }
+
+    private void SaveDownloads()
+    {
+        Settings.Downloads = Downloads.Select(d => d.ToModel());
     }
 
     #endregion

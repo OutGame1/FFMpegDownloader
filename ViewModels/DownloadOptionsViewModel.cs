@@ -1,11 +1,11 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using FFMpegDownloader.Interfaces;
-using System.Collections.ObjectModel;
+using FFMpegDownloader.Collections;
+using FFMpegDownloader.Models;
 
 namespace FFMpegDownloader.ViewModels;
 
-public sealed partial class DownloadOptionsViewModel : ObservableObject, IDownloadOptions
+public sealed partial class DownloadOptionsViewModel : ObservableObject
 {
 
     #region Propriétés observables
@@ -18,7 +18,7 @@ public sealed partial class DownloadOptionsViewModel : ObservableObject, IDownlo
     [NotifyCanExecuteChangedFor(nameof(AddHeaderCommand))]
     public partial string HeaderValue { get; set; } = string.Empty;
 
-    public ObservableCollection<KeyValuePair<string, string>> Headers { get; } = [];
+    public ObservableDictionary<string, string> Headers { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     [ObservableProperty]
     public partial string Title { get; set; } = string.Empty;
@@ -40,12 +40,6 @@ public sealed partial class DownloadOptionsViewModel : ObservableObject, IDownlo
 
     #endregion
 
-    #region Propriétés calculées
-
-    IEnumerable<KeyValuePair<string, string>> IDownloadOptions.Headers => Headers;
-
-    #endregion
-
     #region Commandes
 
     /// <summary>
@@ -61,8 +55,7 @@ public sealed partial class DownloadOptionsViewModel : ObservableObject, IDownlo
     [RelayCommand(CanExecute = nameof(CanAddHeader))]
     private void AddHeader()
     {
-        KeyValuePair<string, string> header = new(HeaderName, HeaderValue);
-        Headers.Add(header);
+        Headers[HeaderName] = HeaderValue;
         HeaderName = string.Empty;
         HeaderValue = string.Empty;
     }
@@ -70,11 +63,11 @@ public sealed partial class DownloadOptionsViewModel : ObservableObject, IDownlo
     /// <summary>
     /// Supprime l'en-tête fourni de la liste d'en-têtes.
     /// </summary>
-    /// <param name="header">L'en-tête à supprimer.</param>
+    /// <param name="key">La clé de l'en-tête à supprimer.</param>
     [RelayCommand]
-    private void DeleteHeader(KeyValuePair<string, string> header)
+    private void DeleteHeader(string key)
     {
-        Headers.Remove(header);
+        Headers.Remove(key);
     }
 
     #endregion
@@ -94,6 +87,26 @@ public sealed partial class DownloadOptionsViewModel : ObservableObject, IDownlo
         Genre = string.Empty;
         Comment = string.Empty;
     }
+
+    public void FromModel(DownloadOptions options)
+    {
+        Headers = new(options.Headers, StringComparer.OrdinalIgnoreCase);
+        Title = options.Title;
+        Artist = options.Artist;
+        Album = options.Album;
+        Date = options.Date;
+        Genre = options.Genre;
+        Comment = options.Comment;
+    }
+
+    public DownloadOptions ToModel() => new(
+        Headers,
+        Title,
+        Artist,
+        Album,
+        Date,
+        Genre,
+        Comment);
 
     #endregion
 
