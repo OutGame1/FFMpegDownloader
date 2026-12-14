@@ -15,7 +15,7 @@ using Wpf.Ui.Controls;
 
 namespace FFMpegDownloader.ViewModels;
 
-public sealed partial class DownloadItemViewModel : ObservableObject
+public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadRequest
 {
 
     public DownloadItemViewModel(GlobalOptionsViewModel globalOptions,
@@ -97,6 +97,8 @@ public sealed partial class DownloadItemViewModel : ObservableObject
                                            or DownloadStatus.Downloading;
 
     public bool IsNotBeingProcessed => !IsBeingProcessed;
+
+    IDownloadOptions IDownloadRequest.Options => Options;
 
     #endregion
 
@@ -205,15 +207,13 @@ public sealed partial class DownloadItemViewModel : ObservableObject
             ClearConsole();
             DownloadStarted?.Invoke();
 
-            DownloadItem item = ToModel();
-
-            IMediaAnalysis analysis = await FFMpegService.AnalyseAsync(item, cancellationToken);
+            IMediaAnalysis analysis = await FFMpegService.AnalyseAsync(this, cancellationToken);
 
             TotalTime = analysis.Duration;
             Status = DownloadStatus.Downloading;
 
             bool success = await FFMpegService.DownloadAsync(analysis,
-                                                             item,
+                                                             this,
                                                              ReportConsole,
                                                              CurrentTimeNotifier,
                                                              PercentageNotifier,

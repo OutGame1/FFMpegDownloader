@@ -2,7 +2,7 @@
 
 namespace FFMpegDownloader.Dialogs;
 
-public partial class StopQueueConfirmationDialog : ContentDialog
+public sealed partial class StopQueueConfirmationDialog : ContentDialog
 {
 
     public bool CancelCurrentDownload =>

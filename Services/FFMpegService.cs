@@ -1,6 +1,5 @@
 ﻿using FFMpegCore;
 using FFMpegDownloader.Interfaces;
-using FFMpegDownloader.Models;
 using System.IO;
 using static FFMpegDownloader.Helpers.StringHelper;
 
@@ -35,7 +34,7 @@ public sealed class FFMpegService : IFFMpegService
 
     #endregion
 
-    public Task<IMediaAnalysis> AnalyseAsync(DownloadItem download,
+    public Task<IMediaAnalysis> AnalyseAsync(IDownloadRequest download,
                                              CancellationToken cancellationToken)
     {
         string headersArgument = $"-headers {BuildHeadersString(download.Options.Headers)}";
@@ -47,7 +46,7 @@ public sealed class FFMpegService : IFFMpegService
     }
 
     public async Task<bool> DownloadAsync(IMediaAnalysis analysis,
-                                          DownloadItem download,
+                                          IDownloadRequest download,
                                           Action<string> onStandardError,
                                           IProgress<TimeSpan> onTimeProgress,
                                           IProgress<double> onPercentageProgress,

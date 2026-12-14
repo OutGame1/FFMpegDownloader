@@ -5,6 +5,9 @@ using System.Text.Json;
 
 namespace FFMpegDownloader;
 
+/// <summary>
+/// Classe permettant de gérer les paramètres.
+/// </summary>
 public static class SettingsManager
 {
 
@@ -21,21 +24,6 @@ public static class SettingsManager
             Settings = new();
         }
     }
-
-    #region Classes
-
-    public sealed class AppSettings
-    {
-
-        public bool SetTitleWithFileName { get; set; }
-
-        public bool WrapFFMpegConsole { get; set; }
-
-        public IEnumerable<DownloadItem> Downloads { get; set; } = [];
-
-    }
-
-    #endregion
 
     #region Champs
 

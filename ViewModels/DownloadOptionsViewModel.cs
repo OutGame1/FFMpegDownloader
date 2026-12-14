@@ -1,11 +1,12 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FFMpegDownloader.Collections;
+using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Models;
 
 namespace FFMpegDownloader.ViewModels;
 
-public sealed partial class DownloadOptionsViewModel : ObservableObject
+public sealed partial class DownloadOptionsViewModel : ObservableObject, IDownloadOptions
 {
 
     #region Propriétés observables
@@ -37,6 +38,12 @@ public sealed partial class DownloadOptionsViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string Comment { get; set; } = string.Empty;
+
+    #endregion
+
+    #region Propriétés calculées
+
+    IDictionary<string, string> IDownloadOptions.Headers => Headers;
 
     #endregion
 
