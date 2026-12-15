@@ -15,7 +15,7 @@ using Wpf.Ui.Controls;
 
 namespace FFMpegDownloader.ViewModels;
 
-public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadRequest
+public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadRequest, IDisposable
 {
 
     public DownloadItemViewModel(GlobalOptionsViewModel globalOptions,
@@ -136,7 +136,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     /// <summary>
     /// Événement déclenché lorsque le téléchargement a demandé à être supprimé.
     /// </summary>
-    public event Action? DeleteRequested;
+    public event Action? Disposing;
 
     /// <summary>
     /// Événement déclenché lorsque le statut du téléchargement a changé.
@@ -334,7 +334,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
         ContentDialogResult result = await DialogService.ShowAsync(dialog, CancellationToken.None);
 
         if (result is ContentDialogResult.Primary)
-            DeleteRequested?.Invoke();
+            Dispose();
     }
 
     #endregion
@@ -433,6 +433,11 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
         Url,
         OutputPath,
         Options.ToModel());
+
+    public void Dispose()
+    {
+        Disposing?.Invoke();
+    }
 
     #endregion
 

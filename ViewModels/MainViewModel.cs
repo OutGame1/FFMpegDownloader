@@ -203,7 +203,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         download.CanAddToQueueChanged += AddToQueueCommand.NotifyCanExecuteChanged;
 
-        download.DeleteRequested += () =>
+        download.Disposing += () =>
         {
             Downloads.Remove(download);
             scope.Dispose();

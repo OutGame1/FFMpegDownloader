@@ -120,14 +120,12 @@
 
                                 <TextBox Grid.Column="0"
                                          Text="{Binding FormDownload.Url, UpdateSourceTrigger=PropertyChanged}"
-                                         Height="36"
                                          Margin="0,0,10,0" />
 
                                 <Button Grid.Column="1"
                                         Content="À partir d'une cURL"
                                         Command="{Binding ImportCurlCommand}"
-                                        Height="36"
-                                        Padding="16,0" />
+                                        Padding="16,8" />
                             </Grid>
                         </StackPanel>
 
@@ -146,7 +144,6 @@
                                 </Grid.ColumnDefinitions>
 
                                 <TextBox Grid.Column="0"
-                                         Height="36"
                                          Margin="0,0,10,0"
                                          IsReadOnly="True"
                                          Text="{Binding FormDownload.OutputPath, UpdateSourceTrigger=PropertyChanged}" />
@@ -154,8 +151,7 @@
                                 <Button Grid.Column="1"
                                         Content="Parcourir"
                                         Command="{Binding FormDownload.ChangeOutputDirectoryCommand}"
-                                        Height="36"
-                                        Padding="16,0" />
+                                        Padding="16,8" />
                             </Grid>
                         </StackPanel>
 
@@ -163,15 +159,14 @@
                                 Content="Options avancées"
                                 Command="{Binding FormDownload.OpenDownloadOptionsCommand}"
                                 HorizontalAlignment="Left"
-                                Height="36"
-                                Padding="16,0"
+                                Padding="16,8"
                                 Margin="0,20,0,0" />
 
                         <Button Grid.Row="2"
                                 Content="Ajouter à la file d'attente"
                                 Command="{Binding AddToQueueCommand}"
                                 HorizontalAlignment="Right"
-                                Height="36"
+                                Padding="16,8"
                                 Margin="0,16,0,0" />
 
                     </Grid>
@@ -187,21 +182,24 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <StackPanel Grid.Row="0"
-                            Orientation="Horizontal"
-                            Margin="0,0,0,8">
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                    <TextBlock Text="File d'attente"
+                    <TextBlock Grid.Column="0"
+                               Text="File d'attente"
                                FontSize="28"
                                FontWeight="Bold"
                                Foreground="White" />
 
-                    <CheckBox Content="Télécharger automatiquement"
+                    <CheckBox Grid.Column="1"
+                              Content="Télécharger automatiquement"
                               IsChecked="{Binding AutoDownload}"
                               Margin="8,0,0,0"
                               VerticalAlignment="Bottom" />
-
-                </StackPanel>
+                </Grid>
 
                 <Border Grid.Row="1"
                         Background="#252525"
