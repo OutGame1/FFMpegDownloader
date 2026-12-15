@@ -7,7 +7,9 @@ using FFMpegDownloader.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Windows.Data;
 using static FFMpegDownloader.SettingsManager;
 
 namespace FFMpegDownloader.ViewModels;
@@ -28,8 +30,10 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         (FormDownload, Scope) = CreateDownload();
 
         Downloads = new(LoadDownloads());
-
         Downloads.CollectionChanged += OnDownloadsCollectionChanged;
+
+        DownloadsView = CollectionViewSource.GetDefaultView(Downloads);
+        DownloadsView.Filter = FilterDownloads;
 
         QueueWorker = ProcessQueueAsync(WorkerCancellation.Token);
     }
@@ -50,6 +54,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     public GlobalOptionsViewModel GlobalOptions { get; }
 
+    public ICollectionView DownloadsView { get; }
+
     #endregion
 
     #region Propriétés observables
@@ -62,6 +68,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     [ObservableProperty]
     public partial DownloadItemViewModel? SelectedDownload { get; set; }
+
+    [ObservableProperty]
+    public partial DownloadStatus? SelectedStatusFilter { get; set; }
 
     [ObservableProperty]
     public partial bool AutoDownload { get; set; }
@@ -102,6 +111,11 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         if (value)
             SignalQueue();
+    }
+
+    partial void OnSelectedStatusFilterChanged(DownloadStatus? value)
+    {
+        DownloadsView.Refresh();
     }
 
     private void OnDownloadsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs args)
@@ -256,6 +270,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             // Un signal est déjà en attente.
         }
     }
+
+    private bool FilterDownloads(object obj) => obj is DownloadItemViewModel download
+                                             && (SelectedStatusFilter is null || download.Status == SelectedStatusFilter);
 
     private IEnumerable<DownloadItemViewModel> LoadDownloads()
     {

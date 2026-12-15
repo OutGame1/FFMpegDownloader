@@ -28,7 +28,14 @@ public sealed partial class MainWindow : FluentWindow
         FFMpegConsole.TextArea.Caret.CaretBrush = Brushes.Transparent;
         FFMpegConsole.Document.UndoStack.SizeLimit = 0;
 
-        ConsoleColumn.Width = new GridLength(SettingsManager.Settings.ConsoleWidth, GridUnitType.Star);
+        // On définit une première fois les tailles existantes
+        PreviousMainWidth = MainColumn.Width;
+        PreviousConsoleWidth = ConsoleColumn.Width;
+
+        // On applique la largeur de console sauvegardée dans les paramètres
+        double consoleWidth = SettingsManager.Settings.ConsoleWidth;
+        MainColumn.Width = new GridLength(1 - consoleWidth, GridUnitType.Star);
+        ConsoleColumn.Width = new GridLength(consoleWidth, GridUnitType.Star);
 
         MainViewModel.SelectedDownloadChanged += OnSelectedDownloadChange;
 
@@ -186,7 +193,9 @@ public sealed partial class MainWindow : FluentWindow
 
     private void SaveConsoleWidth()
     {
-        SettingsManager.Settings.ConsoleWidth = ConsoleColumn.Width.Value;
+        // Calcule le ratio normalisé de la largeur de la console sur la somme des deux colonnes.
+        double total = MainColumn.Width.Value + ConsoleColumn.Width.Value;
+        SettingsManager.Settings.ConsoleWidth = ConsoleColumn.Width.Value / total;
     }
 
 }

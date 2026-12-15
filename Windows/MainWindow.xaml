@@ -185,6 +185,7 @@
                 <Grid Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
@@ -199,6 +200,24 @@
                               IsChecked="{Binding AutoDownload}"
                               Margin="8,0,0,0"
                               VerticalAlignment="Bottom" />
+
+                    <ComboBox Grid.Column="2"
+                              SelectedValue="{Binding SelectedStatusFilter, Mode=TwoWay}"
+                              SelectedValuePath="Tag">
+                        <ComboBoxItem Content="Tous les téléchargements"
+                                      Tag="{x:Null}" />
+                        <ComboBoxItem Content="En attente"
+                                      Tag="{x:Static enums:DownloadStatus.Pending}" />
+                        <ComboBoxItem Content="En cours"
+                                      Tag="{x:Static enums:DownloadStatus.Downloading}" />
+                        <ComboBoxItem Content="Terminés"
+                                      Tag="{x:Static enums:DownloadStatus.Completed}" />
+                        <ComboBoxItem Content="Échoués"
+                                      Tag="{x:Static enums:DownloadStatus.Failed}" />
+                        <ComboBoxItem Content="Annulés"
+                                      Tag="{x:Static enums:DownloadStatus.Cancelled}" />
+                    </ComboBox>
+
                 </Grid>
 
                 <Border Grid.Row="1"
@@ -206,7 +225,7 @@
                         CornerRadius="8"
                         Padding="20">
 
-                    <ListBox ItemsSource="{Binding Downloads}"
+                    <ListBox ItemsSource="{Binding DownloadsView}"
                              SelectedItem="{Binding SelectedDownload, Mode=TwoWay}"
                              ScrollViewer.CanContentScroll="False"
                              ScrollViewer.VerticalScrollBarVisibility="Auto"
