@@ -24,6 +24,7 @@ public sealed class FFMpegService : IFFMpegService
     public const string IfNoneMatchHeader = "if-none-match";
     public const string CacheControlHeader = "cache-control";
     public const string PragmaHeader = "pragma";
+    public const string RangeHeader = "range";
     public const string NoCacheHeaderValue = "no-cache";
     public const string TitleMetadataKey = "title";
     public const string ArtistMetadataKey = "artist";
@@ -89,6 +90,8 @@ public sealed class FFMpegService : IFFMpegService
         // Ajuste les en-têtes de cache pour forcer le téléchargement
         headersCopy.Remove(IfModifiedSinceHeader);
         headersCopy.Remove(IfNoneMatchHeader);
+        // Supprime l'en-tête range pour ne pas télécharger qu'une partie du média
+        headersCopy.Remove(RangeHeader);
         headersCopy[CacheControlHeader] = NoCacheHeaderValue;
         headersCopy[PragmaHeader] = NoCacheHeaderValue;
 

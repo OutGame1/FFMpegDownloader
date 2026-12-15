@@ -112,7 +112,8 @@ public sealed partial class MainWindow : FluentWindow
             return;
         }
 
-        FFMpegConsole.Text = newDownload.SubscribeConsole(OnConsoleTextReceived);
+        FFMpegConsole.Text = newDownload.SubscribeConsole(OnConsoleTextReceived,
+                                                          FFMpegConsole.Clear);
 
         switch (newDownload.Status)
         {

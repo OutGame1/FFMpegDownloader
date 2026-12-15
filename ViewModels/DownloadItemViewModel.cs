@@ -129,6 +129,11 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     public event Action<string>? ConsoleNewLine;
 
     /// <summary>
+    /// Événement déclenché lorsque la console est vidée.
+    /// </summary>
+    public event Action? ConsoleCleared;
+
+    /// <summary>
     /// Événement déclenché lorsque le téléchargement a demandé à être supprimé.
     /// </summary>
     public event Action? DeleteRequested;
@@ -205,6 +210,8 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
             Completion = completion;
             Status = DownloadStatus.Analyzing;
             Progress = 0;
+            CurrentTime = TimeSpan.Zero;
+            TotalTime = TimeSpan.Zero;
             ClearConsole();
             DownloadStarted?.Invoke();
 
@@ -279,6 +286,10 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     private void ResetDownload()
     {
         Status = DownloadStatus.Pending;
+        Progress = 0;
+        CurrentTime = TimeSpan.Zero;
+        TotalTime = TimeSpan.Zero;
+        ClearConsole();
     }
 
     /// <summary>
@@ -353,13 +364,15 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     /// <summary>
     /// Abonne un écouteur aux nouveaux messages.
     /// </summary>
-    /// <param name="listener">L'écouteur à ajouter.</param>
+    /// <param name="onNewLine">L'écouteur qui se déclenchera à l'ajout d'une nouvelle ligne.</param>
+    /// <param name="onCleared">L'écouteur qui se déclenchera lorque la console sera vidée.</param>
     /// <returns>L'historique existant.</returns>
-    public string SubscribeConsole(Action<string> listener)
+    public string SubscribeConsole(Action<string> onNewLine, Action onCleared)
     {
         lock (ConsoleLock)
         {
-            ConsoleNewLine = listener;
+            ConsoleNewLine = onNewLine;
+            ConsoleCleared = onCleared;
             return ConsoleHistory.ToString();
         }
     }
@@ -372,6 +385,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
         lock (ConsoleLock)
         {
             ConsoleNewLine = null;
+            ConsoleCleared = null;
         }
     }
     /// <summary>
@@ -394,6 +408,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
         lock (ConsoleLock)
         {
             ConsoleHistory.Clear();
+            ConsoleCleared?.Invoke();
         }
     }
 

@@ -232,7 +232,7 @@
                                 <MenuItem Header="Télécharger"
                                           Command="{Binding StartDownloadCommand}">
                                     <MenuItem.Icon>
-                                        <ui:SymbolIcon Symbol="Play24"
+                                        <ui:SymbolIcon Symbol="ArrowDownload24"
                                                        Filled="True"
                                                        Foreground="LimeGreen" />
                                     </MenuItem.Icon>
