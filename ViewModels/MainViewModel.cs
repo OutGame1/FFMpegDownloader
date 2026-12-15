@@ -1,30 +1,27 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using FFMpegDownloader.Dialogs;
+using FFMpegDownloader.Enums;
 using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Models;
 using FFMpegDownloader.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Diagnostics;
-using Wpf.Ui;
-using Wpf.Ui.Controls;
 using static FFMpegDownloader.SettingsManager;
 
 namespace FFMpegDownloader.ViewModels;
 
-public sealed partial class MainViewModel : ObservableObject
+public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 {
 
     public MainViewModel(GlobalOptionsViewModel globalOptions,
                          IServiceScopeFactory scopeFactory,
-                         ICurlParserService curlParserService,
-                         IContentDialogService dialogService)
+                         ICurlParserService curlParserService)
     {
         GlobalOptions = globalOptions;
         ScopeFactory = scopeFactory;
         CurlParserService = curlParserService;
-        DialogService = dialogService;
 
         Saving += SaveDownloads;
 
@@ -32,11 +29,9 @@ public sealed partial class MainViewModel : ObservableObject
 
         Downloads = new(LoadDownloads());
 
-        Downloads.CollectionChanged += (_, _) =>
-        {
-            StartQueueCommand.NotifyCanExecuteChanged();
-            StopQueueCommand.NotifyCanExecuteChanged();
-        };
+        Downloads.CollectionChanged += OnDownloadsCollectionChanged;
+
+        QueueWorker = ProcessQueueAsync(WorkerCancellation.Token);
     }
 
     #region Champs
@@ -44,9 +39,10 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IServiceScopeFactory ScopeFactory;
     private IServiceScope Scope;
     private readonly ICurlParserService CurlParserService;
-    private readonly IContentDialogService DialogService;
-    private CancellationTokenSource? QueueCancellation;
     private DownloadItemViewModel? CurrentDownload;
+    private readonly SemaphoreSlim QueueSignal = new(0, 1);
+    private readonly CancellationTokenSource WorkerCancellation = new();
+    private readonly Task QueueWorker;
 
     #endregion
 
@@ -68,9 +64,7 @@ public sealed partial class MainViewModel : ObservableObject
     public partial DownloadItemViewModel? SelectedDownload { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartQueueCommand))]
-    [NotifyCanExecuteChangedFor(nameof(StopQueueCommand))]
-    public partial bool IsQueueRunning { get; set; }
+    public partial bool AutoDownload { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLoading))]
@@ -104,6 +98,24 @@ public sealed partial class MainViewModel : ObservableObject
         SelectedDownloadChanged?.Invoke(oldValue, newValue);
     }
 
+    partial void OnAutoDownloadChanged(bool value)
+    {
+        if (value)
+            SignalQueue();
+    }
+
+    private void OnDownloadsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs args)
+    {
+        switch (args.Action)
+        {
+            case NotifyCollectionChangedAction.Add:
+                SignalQueue();
+                break;
+            default:
+                break;
+        }
+    }
+
     #endregion
 
     #region Commandes
@@ -126,67 +138,6 @@ public sealed partial class MainViewModel : ObservableObject
     {
         Downloads.Add(FormDownload);
         (FormDownload, Scope) = CreateDownload();
-    }
-
-    /// <summary>
-    /// Indique si la file d'attente peut être démarrée.
-    /// </summary>
-    /// <returns>Un booléen indiquant si la file d'attente peut être démarrée.</returns>
-    private bool CanStartQueue() => !IsQueueRunning && Downloads.Any(d => d.IsPending);
-
-    /// <summary>
-    /// Démarre la file d'attente et télécharge séquentiellement les éléments en attente.
-    /// </summary>
-    [RelayCommand(CanExecute = nameof(CanStartQueue))]
-    private async Task StartQueueAsync()
-    {
-        if (IsQueueRunning)
-            return;
-
-        IsQueueRunning = true;
-        QueueCancellation = new CancellationTokenSource();
-        CancellationToken cancellationToken = QueueCancellation.Token;
-
-        try
-        {
-            if (CurrentDownload is not null)
-                await CurrentDownload.WaitForCompletion(cancellationToken);
-
-            while (IsQueueRunning && !cancellationToken.IsCancellationRequested)
-            {
-                DownloadItemViewModel? download = Downloads.FirstOrDefault(d => d.IsPending);
-
-                if (download == null)
-                    break;
-
-                Task downloadTask = download.StartDownload();
-                await downloadTask.WaitAsync(cancellationToken);
-            }
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            // La file d'attente a été arrêtée.
-        }
-        finally
-        {
-            QueueCancellation.Dispose();
-            QueueCancellation = null;
-            IsQueueRunning = false;
-        }
-    }
-
-    /// <summary>
-    /// Comamnde qui demande confirmation avant d'arrêter la file d'attente.
-    /// </summary>
-    [RelayCommand(CanExecute = nameof(IsQueueRunning))]
-    private async Task StopQueue()
-    {
-        StopQueueConfirmationDialog dialog = new();
-
-        ContentDialogResult result = await DialogService.ShowAsync(dialog, CancellationToken.None);
-
-        if (result == ContentDialogResult.Primary)
-            await StopQueueAsync(dialog.CancelCurrentDownload);
     }
 
     /// <summary>
@@ -244,7 +195,11 @@ public sealed partial class MainViewModel : ObservableObject
             CurrentDownload = null;
         };
 
-        download.StatusChanged += StartQueueCommand.NotifyCanExecuteChanged;
+        download.StatusChanged += (status) =>
+        {
+            if (status is DownloadStatus.Pending)
+                SignalQueue();
+        };
 
         download.CanAddToQueueChanged += AddToQueueCommand.NotifyCanExecuteChanged;
 
@@ -257,37 +212,48 @@ public sealed partial class MainViewModel : ObservableObject
         return (download, scope);
     }
 
-    /// <summary>
-    /// Arrête la file d'attente.
-    /// </summary>
-    /// <param name="cancelCurrentDownload">Indique si on souhaite annuler le téléchargement en cours.</param>
-    public async Task StopQueueAsync(bool cancelCurrentDownload = false)
+    private async Task ProcessQueueAsync(CancellationToken cancellationToken)
     {
-        IsQueueRunning = false;
-        QueueCancellation?.Cancel();
-
-        if (cancelCurrentDownload)
-            await CancelCurrentDownload();
-    }
-
-    /// <summary>
-    /// Annule le téléchargement en cours.
-    /// </summary>
-    private async Task CancelCurrentDownload()
-    {
-        if (CurrentDownload is null || !CurrentDownload.IsBeingProcessed)
-            return;
-
         try
         {
-            LoadingMessage = "Annulation du téléchargement en cours...";
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                // Attend passivement un signal.
+                await QueueSignal.WaitAsync(cancellationToken);
 
-            CurrentDownload.CancelDownload();
-            await CurrentDownload.WaitForCompletion();
+                while (AutoDownload && !cancellationToken.IsCancellationRequested)
+                {
+                    if (CurrentDownload is not null)
+                        await CurrentDownload.WaitForCompletion(cancellationToken);
+
+                    if (!AutoDownload)
+                        break;
+
+                    DownloadItemViewModel? download =
+                        Downloads.FirstOrDefault(d => d.IsPending);
+
+                    if (download is null)
+                        break;
+
+                    await download.StartDownload();
+                }
+            }
         }
-        finally
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            LoadingMessage = string.Empty;
+            // Arrêt définitif du worker.
+        }
+    }
+
+    private void SignalQueue()
+    {
+        try
+        {
+            QueueSignal.Release();
+        }
+        catch (SemaphoreFullException)
+        {
+            // Un signal est déjà en attente.
         }
     }
 
@@ -304,6 +270,29 @@ public sealed partial class MainViewModel : ObservableObject
     private void SaveDownloads()
     {
         Settings.Downloads = Downloads.Select(d => d.ToModel());
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        AutoDownload = false;
+
+        try
+        {
+            if (CurrentDownload is not null && CurrentDownload.IsBeingProcessed)
+            {
+                LoadingMessage = "Annulation du téléchargement en cours...";
+                CurrentDownload.CancelDownload();
+            }
+
+            WorkerCancellation.Cancel();
+            await QueueWorker;
+        }
+        finally
+        {
+            LoadingMessage = string.Empty;
+            WorkerCancellation.Dispose();
+            QueueSignal.Dispose();
+        }
     }
 
     #endregion

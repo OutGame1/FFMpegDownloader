@@ -7,6 +7,8 @@ public sealed class AppSettings
 
     public bool WrapFFMpegConsole { get; set; }
 
+    public double ConsoleWidth { get; set; } = 1;
+
     public IEnumerable<DownloadItem> Downloads { get; set; } = [];
 
 }

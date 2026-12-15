@@ -40,6 +40,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     private readonly GlobalOptionsViewModel GlobalOptions;
     private readonly IFFMpegService FFMpegService;
     private readonly IContentDialogService DialogService;
+    private readonly Lock CancellationLock = new();
     private CancellationTokenSource? Cancellation;
     private TaskCompletionSource? Completion;
 
@@ -135,7 +136,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     /// <summary>
     /// Événement déclenché lorsque le statut du téléchargement a changé.
     /// </summary>
-    public event Action? StatusChanged;
+    public event Action<DownloadStatus>? StatusChanged;
 
     /// <summary>
     /// Signale que le statut a changé.
@@ -143,7 +144,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     /// <param name="value">Le nouveau statut.</param>
     partial void OnStatusChanged(DownloadStatus value)
     {
-        StatusChanged?.Invoke();
+        StatusChanged?.Invoke(value);
     }
 
     /// <summary>
@@ -237,7 +238,9 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
         }
         finally
         {
-            Cancellation = null;
+            lock (CancellationLock)
+                Cancellation = null;
+
             cancellation.Dispose();
 
             Completion = null;
@@ -253,11 +256,14 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     [RelayCommand(CanExecute = nameof(IsBeingProcessed))]
     public void CancelDownload()
     {
-        if (Cancellation is null)
-            return;
+        lock (CancellationLock)
+        {
+            if (Cancellation is null)
+                return;
 
-        Status = DownloadStatus.Cancelling;
-        Cancellation.Cancel();
+            Status = DownloadStatus.Cancelling;
+            Cancellation.Cancel();
+        }
     }
 
     /// <summary>

@@ -73,7 +73,8 @@
                                        Background="Transparent"
                                        BorderThickness="0"
                                        Padding="6"
-                                       ToolTip="Options des téléchargements">
+                                       ToolTip="Options des téléchargements"
+                                       VerticalAlignment="Bottom">
 
                         <ui:DropDownButton.Icon>
                             <ui:SymbolIcon Symbol="Settings24"
@@ -195,15 +196,10 @@
                                FontWeight="Bold"
                                Foreground="White" />
 
-                    <Button Content="Démarrer"
-                            Command="{Binding StartQueueCommand}"
-                            Padding="14,8"
-                            Margin="8,0,0,0" />
-
-                    <Button Content="Arrêter"
-                            Command="{Binding StopQueueCommand}"
-                            Padding="14,8"
-                            Margin="8,0,0,0" />
+                    <CheckBox Content="Télécharger automatiquement"
+                              IsChecked="{Binding AutoDownload}"
+                              Margin="8,0,0,0"
+                              VerticalAlignment="Bottom" />
 
                 </StackPanel>
 
@@ -622,7 +618,8 @@
                                        Background="Transparent"
                                        BorderThickness="0"
                                        Padding="6"
-                                       ToolTip="Options de la console">
+                                       ToolTip="Options de la console"
+                                       VerticalAlignment="Bottom">
 
                         <ui:DropDownButton.Icon>
                             <ui:SymbolIcon Symbol="SettingsChat24"

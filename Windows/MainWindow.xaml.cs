@@ -28,10 +28,14 @@ public sealed partial class MainWindow : FluentWindow
         FFMpegConsole.TextArea.Caret.CaretBrush = Brushes.Transparent;
         FFMpegConsole.Document.UndoStack.SizeLimit = 0;
 
+        ConsoleColumn.Width = new GridLength(SettingsManager.Settings.ConsoleWidth, GridUnitType.Star);
+
         MainViewModel.SelectedDownloadChanged += OnSelectedDownloadChange;
 
         DataContext = MainViewModel;
         DialogService.SetDialogHost(RootContentDialogHost);
+
+        SettingsManager.Saving += SaveConsoleWidth;
         Closing += OnClosing;
     }
 
@@ -39,6 +43,9 @@ public sealed partial class MainWindow : FluentWindow
 
     private readonly MainViewModel MainViewModel;
     private readonly IContentDialogService DialogService;
+    private GridLength PreviousMainWidth;
+    private GridLength PreviousConsoleWidth;
+
 
     #endregion
 
@@ -61,7 +68,7 @@ public sealed partial class MainWindow : FluentWindow
 
         try
         {
-            await MainViewModel.StopQueueAsync(cancelCurrentDownload: true);
+            await MainViewModel.DisposeAsync();
         }
         finally
         {
@@ -141,11 +148,14 @@ public sealed partial class MainWindow : FluentWindow
 
         if (IsFFMpegConsoleCollapsed)
         {
-            MainColumn.Width = new GridLength(2, GridUnitType.Star);
-            ConsoleColumn.Width = new GridLength(1, GridUnitType.Star);
+            MainColumn.Width = PreviousMainWidth;
+            ConsoleColumn.Width = PreviousConsoleWidth;
         }
         else
         {
+            PreviousMainWidth = MainColumn.Width;
+            PreviousConsoleWidth = ConsoleColumn.Width;
+
             ConsoleColumn.Width = new GridLength(0, GridUnitType.Star);
         }
     }
@@ -172,4 +182,10 @@ public sealed partial class MainWindow : FluentWindow
         contextMenu.IsOpen = true;
         e.Handled = true;
     }
+
+    private void SaveConsoleWidth()
+    {
+        SettingsManager.Settings.ConsoleWidth = ConsoleColumn.Width.Value;
+    }
+
 }
