@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
+using static FFMpegDownloader.SettingsManager;
 using WpfButton = Wpf.Ui.Controls.Button;
 
 namespace FFMpegDownloader.Windows;
@@ -33,7 +34,7 @@ public sealed partial class MainWindow : FluentWindow
         PreviousConsoleWidth = ConsoleColumn.Width;
 
         // On applique la largeur de console sauvegardée dans les paramètres
-        double consoleWidth = SettingsManager.Settings.ConsoleWidth;
+        double consoleWidth = Settings.ConsoleWidth;
         MainColumn.Width = new GridLength(1 - consoleWidth, GridUnitType.Star);
         ConsoleColumn.Width = new GridLength(consoleWidth, GridUnitType.Star);
 
@@ -195,7 +196,7 @@ public sealed partial class MainWindow : FluentWindow
     {
         // Calcule le ratio normalisé de la largeur de la console sur la somme des deux colonnes.
         double total = MainColumn.Width.Value + ConsoleColumn.Width.Value;
-        SettingsManager.Settings.ConsoleWidth = ConsoleColumn.Width.Value / total;
+        Settings.ConsoleWidth = ConsoleColumn.Width.Value / total;
     }
 
 }

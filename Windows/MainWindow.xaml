@@ -237,15 +237,6 @@
                                          DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
                                          d:DataContext="{d:DesignInstance Type=vm:DownloadItemViewModel}">
 
-                                <MenuItem Header="Options du téléchargement"
-                                          Command="{Binding OpenDownloadOptionsCommand}">
-                                    <MenuItem.Icon>
-                                        <ui:SymbolIcon Symbol="Wrench24" />
-                                    </MenuItem.Icon>
-                                </MenuItem>
-
-                                <Separator />
-
                                 <MenuItem Header="Télécharger"
                                           Command="{Binding StartDownloadCommand}">
                                     <MenuItem.Icon>
@@ -272,6 +263,13 @@
                                 </MenuItem>
 
                                 <Separator />
+
+                                <MenuItem Header="Options du téléchargement"
+                                          Command="{Binding OpenDownloadOptionsCommand}">
+                                    <MenuItem.Icon>
+                                        <ui:SymbolIcon Symbol="Wrench24" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
 
                                 <MenuItem Header="Ouvrir le répertoire de destination"
                                           Command="{Binding OpenOutputDirectoryCommand}">
@@ -675,8 +673,7 @@
                                                HorizontalScrollBarVisibility="Auto" />
 
                         <!-- Aller en bas -->
-                        <Button x:Name="ScrollConsoleToEnd"
-                                VerticalAlignment="Bottom"
+                        <Button VerticalAlignment="Bottom"
                                 HorizontalAlignment="Right"
                                 Margin="0,0,20,16"
                                 Padding="8"
