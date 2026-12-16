@@ -299,6 +299,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             {
                 LoadingMessage = "Annulation du téléchargement en cours...";
                 CurrentDownload.CancelDownload();
+                await CurrentDownload.WaitForCompletion();
             }
 
             WorkerCancellation.Cancel();

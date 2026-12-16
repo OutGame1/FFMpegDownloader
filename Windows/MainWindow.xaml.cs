@@ -1,5 +1,7 @@
 ﻿using FFMpegDownloader.Enums;
 using FFMpegDownloader.ViewModels;
+using ICSharpCode.AvalonEdit;
+using ICSharpCode.AvalonEdit.Rendering;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -28,6 +30,7 @@ public sealed partial class MainWindow : FluentWindow
         // Pour masquer le curseur dans la console, on définit la couleur du caret sur Transparent.
         FFMpegConsole.TextArea.Caret.CaretBrush = Brushes.Transparent;
         FFMpegConsole.Document.UndoStack.SizeLimit = 0;
+        FFMpegConsole.Options.EnableVirtualSpace = true;
 
         // On définit une première fois les tailles existantes
         PreviousMainWidth = MainColumn.Width;
@@ -43,7 +46,7 @@ public sealed partial class MainWindow : FluentWindow
         DataContext = MainViewModel;
         DialogService.SetDialogHost(RootContentDialogHost);
 
-        SettingsManager.Saving += SaveConsoleWidth;
+        Saving += SaveConsoleWidth;
         Closing += OnClosing;
     }
 
@@ -97,7 +100,7 @@ public sealed partial class MainWindow : FluentWindow
             FFMpegConsole.AppendText(message);
 
             if (scrollToEnd)
-                FFMpegConsole.ScrollToEnd(); // Fait défiler automatiquement vers le bas si l'utilisateur est déjà en bas du TextBox
+                ScrollConsoleToEnd(); // Fait défiler automatiquement vers le bas si l'utilisateur est déjà en bas du TextBox
         });
     }
 
@@ -129,7 +132,7 @@ public sealed partial class MainWindow : FluentWindow
                 // Ne fait rien, car l'analyse ne produit pas de sortie console.
                 break;
             case DownloadStatus.Downloading:
-                FFMpegConsole.ScrollToEnd();
+                ScrollConsoleToEnd();
                 break;
             default:
                 FFMpegConsole.ScrollToVerticalOffset(newDownload.HistoryVerticalOffset);
@@ -140,10 +143,8 @@ public sealed partial class MainWindow : FluentWindow
     /// <summary>
     /// Fait défiler la console jusqu'à son dernier message.
     /// </summary>
-    private void OnScrollConsoleToEndClick(object sender, RoutedEventArgs e)
-    {
-        FFMpegConsole.ScrollToEnd();
-    }
+    private void OnScrollConsoleToEndClick(object sender, RoutedEventArgs e) => ScrollConsoleToEnd();
+
 
     /// <summary>
     /// Réduit ou restaure la console au double-clic sur son séparateur.
@@ -191,6 +192,33 @@ public sealed partial class MainWindow : FluentWindow
         contextMenu.IsOpen = true;
         e.Handled = true;
     }
+
+
+    /// <summary>
+    /// Fait défiler la console jusqu'à la fin du document en alignant
+    /// le bas de la dernière ligne avec le bas de la zone visible.
+    /// </summary>
+    /// <remarks>
+    /// Contournement d'un problème de défilement d'AvalonEdit lorsque
+    /// l'option <c>WordWrap</c> est activée.<br/>
+    /// <br/>
+    /// Dans cette situation, <see cref="TextEditor.ScrollToEnd"/> peut ne pas atteindre
+    /// la véritable fin visuelle du document, car les lignes renvoyées
+    /// automatiquement à la ligne ne sont pas correctement prises en compte.<br/>
+    /// <br/>
+    /// On utilise donc <see cref="TextEditor.ScrollTo"/> avec
+    /// <see cref="VisualYPosition.LineBottom"/> et la hauteur de la zone
+    /// visible comme référence. Cela permet d'aligner explicitement le bas
+    /// de la dernière ligne avec le bas de la console.<br/>
+    /// <br/>
+    /// <a href="https://github.com/icsharpcode/AvalonEdit/issues/226">Le lien vers l'issue</a>
+    /// </remarks>
+    private void ScrollConsoleToEnd() => FFMpegConsole.ScrollTo(
+        line: FFMpegConsole.LineCount,
+        column: 0,
+        yPositionMode: VisualYPosition.LineBottom,
+        referencedVerticalViewPortOffset: FFMpegConsole.ViewportHeight,
+        minimumScrollFraction: 0);
 
     private void SaveConsoleWidth()
     {
