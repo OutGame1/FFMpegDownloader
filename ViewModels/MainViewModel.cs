@@ -1,15 +1,17 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FFMpegDownloader.Dialogs;
 using FFMpegDownloader.Enums;
 using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Models;
-using FFMpegDownloader.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Data;
+using Wpf.Ui;
+using Wpf.Ui.Controls;
 using static FFMpegDownloader.SettingsManager;
 
 namespace FFMpegDownloader.ViewModels;
@@ -19,15 +21,17 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     public MainViewModel(GlobalOptionsViewModel globalOptions,
                          IServiceScopeFactory scopeFactory,
-                         ICurlParserService curlParserService)
+                         ICurlParserService curlParserService,
+                         IContentDialogService dialogService)
     {
         GlobalOptions = globalOptions;
         ScopeFactory = scopeFactory;
         CurlParserService = curlParserService;
+        DialogService = dialogService;
 
         Saving += SaveDownloads;
 
-        (FormDownload, Scope) = CreateDownload();
+        FormDownload = CreateDownload();
 
         Downloads = new(LoadDownloads());
         Downloads.CollectionChanged += OnDownloadsCollectionChanged;
@@ -41,8 +45,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     #region Champs
 
     private readonly IServiceScopeFactory ScopeFactory;
-    private IServiceScope Scope;
     private readonly ICurlParserService CurlParserService;
+    private readonly IContentDialogService DialogService;
     private DownloadItemViewModel? CurrentDownload;
     private readonly SemaphoreSlim QueueSignal = new(0, 1);
     private readonly CancellationTokenSource WorkerCancellation = new();
@@ -151,23 +155,24 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private void AddToQueue()
     {
         Downloads.Add(FormDownload);
-        (FormDownload, Scope) = CreateDownload();
+        FormDownload = CreateDownload();
     }
 
     /// <summary>
     /// Affiche l'import cURL et applique l'URL et les en-têtes extraits.
     /// </summary>
     [RelayCommand]
-    private void ImportCurl()
+    private async Task ImportCurl()
     {
-        CurlImportWindow window = Scope.ServiceProvider.GetRequiredService<CurlImportWindow>();
+        CurlImportDialog dialog = new();
+        ContentDialogResult result = await DialogService.ShowAsync(dialog, CancellationToken.None);
 
-        if (window.ShowDialog() != true)
+        if (result is not ContentDialogResult.Primary)
             return;
 
         try
         {
-            CurlRequest request = CurlParserService.Parse(window.CommandText);
+            CurlRequest request = CurlParserService.Parse(dialog.CommandText);
 
             FormDownload.Url = request.Url;
             FormDownload.Options.Reset();
@@ -191,8 +196,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     /// <summary>
     /// Crée un téléchargement.
     /// </summary>
-    /// <returns>Un tuple contenant le téléchargement et son étendue de services.</returns>
-    private (DownloadItemViewModel download, IServiceScope scope) CreateDownload()
+    /// <returns>Une instance de <see cref="DownloadItemViewModel"/></returns>
+    private DownloadItemViewModel CreateDownload()
     {
         IServiceScope scope = ScopeFactory.CreateScope();
         DownloadItemViewModel download =
@@ -223,7 +228,19 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             scope.Dispose();
         };
 
-        return (download, scope);
+        return download;
+    }
+
+    /// <summary>
+    /// Crée un téléchargement et le charge avec les informations passées en paramètre.
+    /// </summary>
+    /// <param name="from">Les informations à partir desquels charger le téléchargement.</param>
+    /// <returns>Une instance de <see cref="DownloadItemViewModel"/></returns>
+    private DownloadItemViewModel CreateDownload(DownloadItem from)
+    {
+        DownloadItemViewModel download = CreateDownload();
+        download.FromModel(from);
+        return download;
     }
 
     private async Task ProcessQueueAsync(CancellationToken cancellationToken)
@@ -274,15 +291,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private bool FilterDownloads(object obj) => obj is DownloadItemViewModel download
                                              && (SelectedStatusFilter is null || download.Status == SelectedStatusFilter);
 
-    private IEnumerable<DownloadItemViewModel> LoadDownloads()
-    {
-        return Settings.Downloads.Select(item =>
-        {
-            (DownloadItemViewModel download, _) = CreateDownload();
-            download.FromModel(item);
-            return download;
-        });
-    }
+    private IEnumerable<DownloadItemViewModel> LoadDownloads() =>
+        Settings.Downloads.Select(CreateDownload);
 
     private void SaveDownloads()
     {
@@ -295,7 +305,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         try
         {
-            if (CurrentDownload is not null && CurrentDownload.IsBeingProcessed)
+            if (CurrentDownload is not null && CurrentDownload.IsProcessing)
             {
                 LoadingMessage = "Annulation du téléchargement en cours...";
                 CurrentDownload.CancelDownload();

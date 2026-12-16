@@ -7,6 +7,7 @@ namespace FFMpegDownloader.Interfaces;
 /// </summary>
 public interface IFFMpegService
 {
+
     /// <summary>
     /// Analyse un téléchargement et renvoie ses informations de média.
     /// </summary>
@@ -29,4 +30,5 @@ public interface IFFMpegService
                              IProgress<TimeSpan> onTimeProgress,
                              IProgress<double> onPercentageProgress,
                              CancellationToken cancellationToken);
+
 }

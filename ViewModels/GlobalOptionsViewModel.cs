@@ -1,6 +1,4 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
-using static FFMpegDownloader.Helpers.Suppressions;
 using static FFMpegDownloader.SettingsManager;
 
 namespace FFMpegDownloader.ViewModels;
@@ -8,34 +6,27 @@ namespace FFMpegDownloader.ViewModels;
 public sealed partial class GlobalOptionsViewModel : ObservableObject
 {
 
+    public GlobalOptionsViewModel()
+    {
+        Saving += SaveSettings;
+    }
+
     #region Propiétés observables
 
     [ObservableProperty]
-    [SuppressMessage(
-        ObservablePropertyCategory,
-        ObservablePropertyCheckId,
-        Justification = "Utilisation du champ pour initialiser le paramètre sans déclencher On...Changed.")]
-    public bool setTitleWithFileName = Settings.SetTitleWithFileName;
+    public partial bool SetTitleWithFileName { get; set; } = Settings.SetTitleWithFileName;
 
     [ObservableProperty]
-    [SuppressMessage(
-        ObservablePropertyCategory,
-        ObservablePropertyCheckId,
-        Justification = "Utilisation du champ pour initialiser le paramètre sans déclencher On...Changed.")]
-    public bool wrapFFMpegConsole = Settings.WrapFFMpegConsole;
+    public partial bool WrapFFMpegConsole { get; set; } = Settings.WrapFFMpegConsole;
 
     #endregion
 
-    #region Événéments
+    #region Méthodes
 
-    partial void OnSetTitleWithFileNameChanged(bool value)
+    private void SaveSettings()
     {
-        Settings.SetTitleWithFileName = value;
-    }
-
-    partial void OnWrapFFMpegConsoleChanged(bool value)
-    {
-        Settings.WrapFFMpegConsole = value;
+        Settings.SetTitleWithFileName = SetTitleWithFileName;
+        Settings.WrapFFMpegConsole = WrapFFMpegConsole;
     }
 
     #endregion

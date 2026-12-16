@@ -94,10 +94,16 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
 
     public bool IsNotPending => !IsPending;
 
-    public bool IsBeingProcessed => Status is DownloadStatus.Analyzing
-                                           or DownloadStatus.Downloading;
+    public bool IsCancelling => Status is DownloadStatus.Cancelling;
 
-    public bool IsNotBeingProcessed => !IsBeingProcessed;
+    public bool IsProcessing => Status is DownloadStatus.Analyzing
+                                       or DownloadStatus.Downloading;
+
+    public bool IsNotProcessing => !IsProcessing;
+
+    public bool IsProcessed => Status is DownloadStatus.Completed
+                                      or DownloadStatus.Cancelled
+                                      or DownloadStatus.Failed;
 
     IDownloadOptions IDownloadRequest.Options => Options;
 
@@ -197,7 +203,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     [RelayCommand(CanExecute = nameof(IsPending))]
     public async Task StartDownload()
     {
-        if (IsBeingProcessed)
+        if (IsProcessing)
             return;
 
         CancellationTokenSource cancellation = new();
@@ -257,10 +263,12 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
         }
     }
 
+    private bool CanCancelDownload() => IsProcessing && !IsCancelling;
+
     /// <summary>
     /// Annule le téléchargement.
     /// </summary>
-    [RelayCommand(CanExecute = nameof(IsBeingProcessed))]
+    [RelayCommand(CanExecute = nameof(CanCancelDownload))]
     public void CancelDownload()
     {
         lock (CancellationLock)
@@ -274,15 +282,9 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     }
 
     /// <summary>
-    /// Indique si on peut replacer le téléchargement en file d'attente.
-    /// </summary>
-    /// <returns>Un booléen indiquant si on peut replacer le téléchargement en file d'attente.</returns>
-    private bool CanResetDownload() => IsNotPending && IsNotBeingProcessed;
-
-    /// <summary>
     /// Définis le téléchargement comme en attente.
     /// </summary>
-    [RelayCommand(CanExecute = nameof(CanResetDownload))]
+    [RelayCommand(CanExecute = nameof(IsProcessed))]
     private void ResetDownload()
     {
         Status = DownloadStatus.Pending;
@@ -323,10 +325,12 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
             OutputPath = dialog.FileName;
     }
 
+    private bool CanDeleteDownload() => IsPending || IsProcessed;
+
     /// <summary>
     /// Ouvre la popin pour confirmer la suppression du téléchargement.
     /// </summary>
-    [RelayCommand(CanExecute = nameof(IsNotBeingProcessed))]
+    [RelayCommand(CanExecute = nameof(CanDeleteDownload))]
     private async Task DeleteDownload()
     {
         DeleteDownloadDialog dialog = new(this);

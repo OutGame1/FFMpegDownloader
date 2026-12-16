@@ -529,7 +529,7 @@
                                                 Value="Annulation..." />
                                         <Setter TargetName="StatusIcon"
                                                 Property="Symbol"
-                                                Value="DismissCircle24" />
+                                                Value="Hourglass24" />
                                     </DataTrigger>
 
                                     <!-- Annulé -->
@@ -668,7 +668,6 @@
                                                Foreground="#D1D5DB"
                                                WordWrap="{Binding GlobalOptions.WrapFFMpegConsole}"
                                                ScrollViewer.ScrollChanged="OnFFMpegConsoleScrollChanged"
-                                               LineNumbersForeground="AntiqueWhite"
                                                VerticalScrollBarVisibility="Auto"
                                                HorizontalScrollBarVisibility="Auto" />
 

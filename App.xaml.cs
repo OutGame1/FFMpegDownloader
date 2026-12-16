@@ -33,15 +33,13 @@ public sealed partial class App : Application
     private void ConfigureServices(HostBuilderContext context, IServiceCollection services)
     {
         // Windows
-        services.AddSingleton<MainWindow>()
-                .AddTransient<CurlImportWindow>();
+        services.AddSingleton<MainWindow>();
 
         // ViewModels
         services.AddSingleton<MainViewModel>()
                 .AddSingleton<GlobalOptionsViewModel>()
                 .AddScoped<DownloadOptionsViewModel>()
-                .AddScoped<DownloadItemViewModel>()
-                .AddTransient<CurlImportViewModel>();
+                .AddScoped<DownloadItemViewModel>();
 
         // Services
         services.AddSingleton<IFFMpegService, FFMpegService>()

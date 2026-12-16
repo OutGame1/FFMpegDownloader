@@ -7,6 +7,7 @@ namespace FFMpegDownloader.Interfaces;
 /// </summary>
 public interface ICurlParserService
 {
+
     /// <summary>
     /// Analyse une commande cURL et renvoie son URL et ses en-têtes HTTP.
     /// </summary>
@@ -14,4 +15,5 @@ public interface ICurlParserService
     /// <returns>Un objet <see cref="CurlRequest"/> avec les informations de la commande.</returns>
     /// <exception cref="FormatException">Si l'URL est introuvable dans la commande cURL.</exception>
     CurlRequest Parse(string command);
+
 }
