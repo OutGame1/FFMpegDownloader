@@ -6,6 +6,7 @@ using FFMpegDownloader.Enums;
 using FFMpegDownloader.Factories;
 using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Models;
+using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -18,11 +19,13 @@ namespace FFMpegDownloader.ViewModels;
 public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadRequest, IDisposable
 {
 
-    public DownloadItemViewModel(GlobalOptionsViewModel globalOptions,
+    public DownloadItemViewModel(IServiceScope scope,
+                                 GlobalOptionsViewModel globalOptions,
                                  DownloadOptionsViewModel options,
                                  IFFMpegService ffmpegService,
                                  IContentDialogService dialogService)
     {
+        Scope = scope;
         GlobalOptions = globalOptions;
         FFMpegService = ffmpegService;
         DialogService = dialogService;
@@ -34,9 +37,11 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
 
     #region Champs
 
+
     private readonly Lock ConsoleLock = new();
     private readonly StringBuilder ConsoleHistory = new();
     public double HistoryVerticalOffset;
+    private readonly IServiceScope Scope;
     private readonly GlobalOptionsViewModel GlobalOptions;
     private readonly IFFMpegService FFMpegService;
     private readonly IContentDialogService DialogService;
@@ -441,6 +446,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     public void Dispose()
     {
         Disposing?.Invoke();
+        Scope.Dispose();
     }
 
     #endregion

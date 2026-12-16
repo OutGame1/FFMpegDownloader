@@ -1,4 +1,5 @@
-﻿using FFMpegDownloader.Interfaces;
+﻿using FFMpegDownloader.Factories;
+using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Services;
 using FFMpegDownloader.ViewModels;
 using FFMpegDownloader.Windows;
@@ -39,7 +40,7 @@ public sealed partial class App : Application
         services.AddSingleton<MainViewModel>()
                 .AddSingleton<GlobalOptionsViewModel>()
                 .AddScoped<DownloadOptionsViewModel>()
-                .AddScoped<DownloadItemViewModel>();
+                .AddScoped(DownloadItemViewModelFactory.Create);
 
         // Services
         services.AddSingleton<IFFMpegService, FFMpegService>()

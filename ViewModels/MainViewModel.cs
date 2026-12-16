@@ -19,13 +19,13 @@ namespace FFMpegDownloader.ViewModels;
 public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 {
 
-    public MainViewModel(GlobalOptionsViewModel globalOptions,
-                         IServiceScopeFactory scopeFactory,
+    public MainViewModel(IServiceProvider serviceProvider,
+                         GlobalOptionsViewModel globalOptions,
                          ICurlParserService curlParserService,
                          IContentDialogService dialogService)
     {
+        ServiceProvider = serviceProvider;
         GlobalOptions = globalOptions;
-        ScopeFactory = scopeFactory;
         CurlParserService = curlParserService;
         DialogService = dialogService;
 
@@ -44,7 +44,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     #region Champs
 
-    private readonly IServiceScopeFactory ScopeFactory;
+    private readonly IServiceProvider ServiceProvider;
     private readonly ICurlParserService CurlParserService;
     private readonly IContentDialogService DialogService;
     private DownloadItemViewModel? CurrentDownload;
@@ -199,9 +199,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     /// <returns>Une instance de <see cref="DownloadItemViewModel"/></returns>
     private DownloadItemViewModel CreateDownload()
     {
-        IServiceScope scope = ScopeFactory.CreateScope();
-        DownloadItemViewModel download =
-            scope.ServiceProvider.GetRequiredService<DownloadItemViewModel>();
+        DownloadItemViewModel download = ServiceProvider.GetRequiredService<DownloadItemViewModel>();
 
         download.DownloadStarted += () =>
         {
@@ -225,7 +223,6 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         download.Disposing += () =>
         {
             Downloads.Remove(download);
-            scope.Dispose();
         };
 
         return download;
