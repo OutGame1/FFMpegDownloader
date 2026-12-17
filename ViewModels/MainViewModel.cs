@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using FFMpegDownloader.Dialogs;
 using FFMpegDownloader.Enums;
+using FFMpegDownloader.Factories;
 using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -199,7 +200,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     /// <returns>Une instance de <see cref="DownloadItemViewModel"/></returns>
     private DownloadItemViewModel CreateDownload()
     {
-        DownloadItemViewModel download = ServiceProvider.GetRequiredService<DownloadItemViewModel>();
+        DownloadItemViewModel download = DownloadItemViewModelFactory.Create(ServiceProvider);
 
         download.DownloadStarted += () =>
         {
