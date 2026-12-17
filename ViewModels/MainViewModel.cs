@@ -5,7 +5,6 @@ using FFMpegDownloader.Enums;
 using FFMpegDownloader.Factories;
 using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Models;
-using Microsoft.Extensions.DependencyInjection;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
@@ -101,6 +100,10 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     /// Événements déclenché lorsque le téléchargement sélectionné change.
     /// </summary>
     public event Action<DownloadItemViewModel?, DownloadItemViewModel?>? SelectedDownloadChanged;
+
+    #endregion
+
+    #region Gestion des événements
 
     /// <summary>
     /// Notifie les abonnés lorsque le téléchargement sélectionné change.

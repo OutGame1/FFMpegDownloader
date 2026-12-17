@@ -1,64 +1,36 @@
 ﻿using FFMpegDownloader.Enums;
 using FFMpegDownloader.ViewModels;
-using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Rendering;
-using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Threading;
-using Wpf.Ui;
-using Wpf.Ui.Controls;
-using static FFMpegDownloader.SettingsManager;
-using WpfButton = Wpf.Ui.Controls.Button;
 
-namespace FFMpegDownloader.Windows;
+namespace FFMpegDownloader.Views;
 
-public sealed partial class MainWindow : FluentWindow
+/// <summary>
+/// Représente la vue de la console de sortie de FFMpeg.
+/// </summary>
+public partial class DownloadConsoleView : UserControl
 {
 
-    public MainWindow(MainViewModel mainViewModel,
-                      IContentDialogService dialogService)
+    public new MainViewModel DataContext
+    {
+        get => (MainViewModel)base.DataContext;
+        set => base.DataContext = value;
+    }
+
+    public DownloadConsoleView()
     {
         InitializeComponent();
-
-        MainViewModel = mainViewModel;
-        DialogService = dialogService;
 
         // Pour masquer le curseur dans la console, on définit la couleur du caret sur Transparent.
         FFMpegConsole.TextArea.Caret.CaretBrush = Brushes.Transparent;
         FFMpegConsole.Document.UndoStack.SizeLimit = 0;
         FFMpegConsole.Options.EnableVirtualSpace = true;
 
-        // On définit une première fois les tailles existantes
-        PreviousMainWidth = MainColumn.Width;
-        PreviousConsoleWidth = ConsoleColumn.Width;
-
-        // On applique la largeur de console sauvegardée dans les paramètres
-        double consoleWidth = Settings.ConsoleWidth;
-        MainColumn.Width = new GridLength(1 - consoleWidth, GridUnitType.Star);
-        ConsoleColumn.Width = new GridLength(consoleWidth, GridUnitType.Star);
-
-        MainViewModel.SelectedDownloadChanged += OnSelectedDownloadChange;
-
-        DataContext = MainViewModel;
-        DialogService.SetDialogHost(RootContentDialogHost);
-
-        Saving += SaveConsoleWidth;
-        Closing += OnClosing;
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
     }
-
-    #region Champs
-
-    private readonly MainViewModel MainViewModel;
-    private readonly IContentDialogService DialogService;
-    private GridLength PreviousMainWidth;
-    private GridLength PreviousConsoleWidth;
-
-
-    #endregion
 
     #region Propriétés calculées
 
@@ -68,23 +40,18 @@ public sealed partial class MainWindow : FluentWindow
     private bool IsFFMpegConsoleSelectionActive =>
         FFMpegConsole.SelectionLength > 0;
 
-    private bool IsFFMpegConsoleCollapsed => FFMpegConsole.ActualWidth == 0;
-
     #endregion
 
-    private async void OnClosing(object? sender, CancelEventArgs e)
-    {
-        e.Cancel = true;
-        Closing -= OnClosing;
+    #region Gestion des événements
 
-        try
-        {
-            await MainViewModel.DisposeAsync();
-        }
-        finally
-        {
-            await Dispatcher.InvokeAsync(Close);
-        }
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        DataContext.SelectedDownloadChanged += OnSelectedDownloadChange;
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        DataContext.SelectedDownloadChanged -= OnSelectedDownloadChange;
     }
 
     /// <summary>
@@ -145,54 +112,17 @@ public sealed partial class MainWindow : FluentWindow
     /// </summary>
     private void OnScrollConsoleToEndClick(object sender, RoutedEventArgs e) => ScrollConsoleToEnd();
 
-
-    /// <summary>
-    /// Réduit ou restaure la console au double-clic sur son séparateur.
-    /// </summary>
-    private void OnConsoleSplitterPreviewMouseDoubleClick(object sender, MouseButtonEventArgs e)
-    {
-        if (e.ChangedButton is not MouseButton.Left)
-            return;
-
-        e.Handled = true;
-
-        if (IsFFMpegConsoleCollapsed)
-        {
-            MainColumn.Width = PreviousMainWidth;
-            ConsoleColumn.Width = PreviousConsoleWidth;
-        }
-        else
-        {
-            PreviousMainWidth = MainColumn.Width;
-            PreviousConsoleWidth = ConsoleColumn.Width;
-
-            ConsoleColumn.Width = new GridLength(0, GridUnitType.Star);
-        }
-    }
-
     /// <summary>
     /// Actualise la visibilité du bouton de retour en bas de console.
     /// </summary>
     private void OnFFMpegConsoleScrollChanged(object sender, ScrollChangedEventArgs e)
     {
-        MainViewModel.IsScrollConsoleToEndButtonVisible = !IsFFMpegConsoleScrolledToEnd;
+        DataContext.IsScrollConsoleToEndButtonVisible = !IsFFMpegConsoleScrolledToEnd;
     }
 
-    /// <summary>
-    /// Ouvre le menu contextuel associé au bouton d'un téléchargement.
-    /// </summary>
-    private void OnDownloadMenuButtonClick(object sender, RoutedEventArgs e)
-    {
-        if (sender is not WpfButton button)
-            return;
+    #endregion
 
-        ContextMenu contextMenu = button.ContextMenu;
-        contextMenu.PlacementTarget = button;
-        contextMenu.Placement = PlacementMode.Bottom;
-        contextMenu.IsOpen = true;
-        e.Handled = true;
-    }
-
+    #region Méthodes
 
     /// <summary>
     /// Fait défiler la console jusqu'à la fin du document en alignant
@@ -220,11 +150,6 @@ public sealed partial class MainWindow : FluentWindow
         referencedVerticalViewPortOffset: FFMpegConsole.ViewportHeight,
         minimumScrollFraction: 0);
 
-    private void SaveConsoleWidth()
-    {
-        // Calcule le ratio normalisé de la largeur de la console sur la somme des deux colonnes.
-        double total = MainColumn.Width.Value + ConsoleColumn.Width.Value;
-        Settings.ConsoleWidth = ConsoleColumn.Width.Value / total;
-    }
+    #endregion
 
 }

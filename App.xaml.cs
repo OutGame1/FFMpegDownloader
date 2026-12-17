@@ -2,7 +2,7 @@
 using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Services;
 using FFMpegDownloader.ViewModels;
-using FFMpegDownloader.Windows;
+using FFMpegDownloader.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System.Windows;

@@ -155,6 +155,15 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     public event Action<DownloadStatus>? StatusChanged;
 
     /// <summary>
+    /// Événement déclenché lorsque la validité des critères d'ajout à la file peut avoir changé.
+    /// </summary>
+    public event Action? CanAddToQueueChanged;
+
+    #endregion
+
+    #region Gestion des événements
+
+    /// <summary>
     /// Signale que le statut a changé.
     /// </summary>
     /// <param name="value">Le nouveau statut.</param>
@@ -162,11 +171,6 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     {
         StatusChanged?.Invoke(value);
     }
-
-    /// <summary>
-    /// Événement déclenché lorsque la validité des critères d'ajout à la file peut avoir changé.
-    /// </summary>
-    public event Action? CanAddToQueueChanged;
 
     /// <summary>
     /// Signale que l'URL a changé.
