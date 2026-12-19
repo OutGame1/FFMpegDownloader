@@ -7,6 +7,8 @@ public sealed class AppSettings
 
     public bool AutoPasteCurlCommand { get; set; }
 
+    public bool AutoRemoveCompletedDownloads { get; set; }
+
     public bool WrapFFMpegConsole { get; set; }
 
     public double ConsoleWidth { get; set; } = 1;

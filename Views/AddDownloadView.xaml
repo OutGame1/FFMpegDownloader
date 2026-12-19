@@ -51,9 +51,12 @@
                                   IsCheckable="True"
                                   IsChecked="{Binding SetTitleWithFileName}" />
 
-                        <MenuItem Header='Automatiquement coller la commande cURL si disponible'
+                        <MenuItem Header="Automatiquement coller la commande cURL si disponible"
                                   IsCheckable="True"
                                   IsChecked="{Binding AutoPasteCurlCommand}" />
+                        <MenuItem Header="Supprimer automatiquement les téléchargements terminés"
+                                  IsCheckable="True"
+                                  IsChecked="{Binding AutoRemoveCompletedDownloads}" />
                     </ContextMenu>
                 </ui:DropDownButton.Flyout>
             </ui:DropDownButton>

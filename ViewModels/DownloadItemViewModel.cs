@@ -243,7 +243,11 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
                                                              cancellationToken);
 
             if (success)
+            {
                 Status = DownloadStatus.Completed;
+                if (GlobalOptions.AutoRemoveCompletedDownloads)
+                    Dispose();
+            }
             else if (cancellationToken.IsCancellationRequested)
                 Status = DownloadStatus.Cancelled;
             else

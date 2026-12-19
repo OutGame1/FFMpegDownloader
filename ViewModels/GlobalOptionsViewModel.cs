@@ -20,6 +20,9 @@ public sealed partial class GlobalOptionsViewModel : ObservableObject
     public partial bool AutoPasteCurlCommand { get; set; } = Settings.AutoPasteCurlCommand;
 
     [ObservableProperty]
+    public partial bool AutoRemoveCompletedDownloads { get; set; } = Settings.AutoRemoveCompletedDownloads;
+
+    [ObservableProperty]
     public partial bool WrapFFMpegConsole { get; set; } = Settings.WrapFFMpegConsole;
 
     #endregion
@@ -30,6 +33,7 @@ public sealed partial class GlobalOptionsViewModel : ObservableObject
     {
         Settings.SetTitleWithFileName = SetTitleWithFileName;
         Settings.AutoPasteCurlCommand = AutoPasteCurlCommand;
+        Settings.AutoRemoveCompletedDownloads = AutoRemoveCompletedDownloads;
         Settings.WrapFFMpegConsole = WrapFFMpegConsole;
     }
 
