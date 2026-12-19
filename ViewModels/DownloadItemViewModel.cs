@@ -439,12 +439,20 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     {
         Url = item.Url;
         OutputPath = item.OutputPath;
+        Progress = item.Progress;
+        CurrentTime = item.CurrentTime;
+        TotalTime = item.TotalTime;
+        Status = item.Status;
         Options.FromModel(item.Options);
     }
 
     public DownloadItem ToModel() => new(
         Url,
         OutputPath,
+        Progress,
+        CurrentTime,
+        TotalTime,
+        Status,
         Options.ToModel()
     );
 

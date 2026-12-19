@@ -1,10 +1,15 @@
-﻿using FFMpegDownloader.Interfaces;
+﻿using FFMpegDownloader.Enums;
+using FFMpegDownloader.Interfaces;
 
 namespace FFMpegDownloader.Models;
 
 public sealed record DownloadItem(
     string Url,
     string OutputPath,
+    double Progress,
+    TimeSpan CurrentTime,
+    TimeSpan TotalTime,
+    DownloadStatus Status,
     DownloadOptions Options
 ) : IDownloadRequest
 {
