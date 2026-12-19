@@ -39,6 +39,9 @@ public sealed partial class DownloadOptionsViewModel : ObservableObject, IDownlo
     [ObservableProperty]
     public partial string Comment { get; set; } = string.Empty;
 
+    [ObservableProperty]
+    public partial bool AllowUnrecognizedHlsSegments { get; set; }
+
     #endregion
 
     #region Propriétés calculées
@@ -93,6 +96,7 @@ public sealed partial class DownloadOptionsViewModel : ObservableObject, IDownlo
         Date = string.Empty;
         Genre = string.Empty;
         Comment = string.Empty;
+        AllowUnrecognizedHlsSegments = false;
     }
 
     public void FromModel(DownloadOptions options)
@@ -104,6 +108,7 @@ public sealed partial class DownloadOptionsViewModel : ObservableObject, IDownlo
         Date = options.Date;
         Genre = options.Genre;
         Comment = options.Comment;
+        AllowUnrecognizedHlsSegments = options.AllowUnrecognizedHlsSegments;
     }
 
     public DownloadOptions ToModel() => new(
@@ -113,7 +118,9 @@ public sealed partial class DownloadOptionsViewModel : ObservableObject, IDownlo
         Album,
         Date,
         Genre,
-        Comment);
+        Comment,
+        AllowUnrecognizedHlsSegments
+    );
 
     #endregion
 

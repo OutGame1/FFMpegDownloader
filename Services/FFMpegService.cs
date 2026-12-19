@@ -38,11 +38,9 @@ public sealed class FFMpegService : IFFMpegService
     public Task<IMediaAnalysis> AnalyseAsync(IDownloadRequest download,
                                              CancellationToken cancellationToken)
     {
-        string headersArgument = $"-headers {BuildHeadersString(download.Options.Headers)}";
-
         return FFProbe.AnalyseAsync(
             uri: new Uri(download.Url),
-            customArguments: headersArgument,
+            customArguments: BuildArguments(download),
             cancellationToken: cancellationToken);
     }
 
@@ -53,10 +51,8 @@ public sealed class FFMpegService : IFFMpegService
                                           IProgress<double> onPercentageProgress,
                                           CancellationToken cancellationToken)
     {
-        string headersArgument = $"-headers {BuildHeadersString(download.Options.Headers)}";
-
         FFMpegArgumentProcessor processor = FFMpegArguments
-            .FromUrlInput(download.Url, options => options.WithCustomArgument(headersArgument))
+            .FromUrlInput(download.Url, options => options.WithCustomArgument(BuildArguments(download)))
             .OutputToFile(download.OutputPath, overwrite: true, options => options
                 .CopyStreams()
                 .WithMetadata(TitleMetadataKey, download.Options.Title)
@@ -77,6 +73,26 @@ public sealed class FFMpegService : IFFMpegService
     }
 
     /// <summary>
+    /// Construis les arguments FFMpeg à partir du téléchargement.
+    /// </summary>
+    /// <param name="download">Le téléchargement.</param>
+    /// <returns>Une chaîne de caractères représentant les arguments FFMpeg.</returns>
+    private static string BuildArguments(IDownloadRequest download)
+    {
+        List<string> arguments = [
+            $"-headers {BuildHeadersString(download.Options.Headers)}"
+        ];
+
+        if (download.Options.AllowUnrecognizedHlsSegments)
+        {
+            arguments.AddRange("-allowed_segment_extensions ALL",
+                               "-extension_picky 0");
+        }
+
+        return string.Join(Space, arguments);
+    }
+
+    /// <summary>
     /// Prépare les en-têtes FFMpeg en neutralisant les directives de cache conditionnel.
     /// </summary>
     /// <param name="headers">Les en-têtes à préparer.</param>
@@ -90,10 +106,11 @@ public sealed class FFMpegService : IFFMpegService
         // Ajuste les en-têtes de cache pour forcer le téléchargement
         headersCopy.Remove(IfModifiedSinceHeader);
         headersCopy.Remove(IfNoneMatchHeader);
-        // Supprime l'en-tête range pour ne pas télécharger qu'une partie du média
-        headersCopy.Remove(RangeHeader);
         headersCopy[CacheControlHeader] = NoCacheHeaderValue;
         headersCopy[PragmaHeader] = NoCacheHeaderValue;
+
+        // Supprime l'en-tête range pour ne pas télécharger qu'une partie du média
+        headersCopy.Remove(RangeHeader);
 
         IEnumerable<string> headerLines =
             headersCopy.Select(header => $"{header.Key}: {header.Value}");
@@ -102,4 +119,5 @@ public sealed class FFMpegService : IFFMpegService
 
         return QuoteArgument(headersString);
     }
+
 }

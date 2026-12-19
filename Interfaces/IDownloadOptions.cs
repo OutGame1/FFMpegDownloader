@@ -17,4 +17,6 @@ public interface IDownloadOptions
 
     string Comment { get; }
 
+    bool AllowUnrecognizedHlsSegments { get; }
+
 }

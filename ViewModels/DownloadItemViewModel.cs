@@ -445,7 +445,8 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     public DownloadItem ToModel() => new(
         Url,
         OutputPath,
-        Options.ToModel());
+        Options.ToModel()
+    );
 
     public void Dispose()
     {
