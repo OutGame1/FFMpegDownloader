@@ -19,13 +19,13 @@ namespace FFMpegDownloader.ViewModels;
 public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadRequest, IDisposable
 {
 
-    public DownloadItemViewModel(IServiceScope scope,
+    public DownloadItemViewModel(IServiceProvider serviceProvider,
                                  GlobalOptionsViewModel globalOptions,
                                  DownloadOptionsViewModel options,
                                  IFFMpegService ffmpegService,
                                  IContentDialogService dialogService)
     {
-        Scope = scope;
+        ServiceProvider = serviceProvider;
         GlobalOptions = globalOptions;
         FFMpegService = ffmpegService;
         DialogService = dialogService;
@@ -41,7 +41,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     private readonly Lock ConsoleLock = new();
     private readonly StringBuilder ConsoleHistory = new();
     public double HistoryVerticalOffset;
-    private readonly IServiceScope Scope;
+    private readonly IServiceProvider ServiceProvider;
     private readonly GlobalOptionsViewModel GlobalOptions;
     private readonly IFFMpegService FFMpegService;
     private readonly IContentDialogService DialogService;
@@ -202,7 +202,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     [RelayCommand]
     private async Task OpenDownloadOptions()
     {
-        DownloadOptionsDialog dialog = new(this);
+        DownloadOptionsDialog dialog = ServiceProvider.GetRequiredService<DownloadOptionsDialog>();
         await DialogService.ShowAsync(dialog, CancellationToken.None);
     }
 
@@ -342,7 +342,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     [RelayCommand(CanExecute = nameof(CanDeleteDownload))]
     private async Task DeleteDownload()
     {
-        DeleteDownloadDialog dialog = new(this);
+        DeleteDownloadDialog dialog = ServiceProvider.GetRequiredService<DeleteDownloadDialog>();
 
         ContentDialogResult result = await DialogService.ShowAsync(dialog, CancellationToken.None);
 
@@ -450,7 +450,6 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     public void Dispose()
     {
         Disposing?.Invoke();
-        Scope.Dispose();
     }
 
     #endregion

@@ -1,4 +1,4 @@
-﻿using FFMpegDownloader.Factories;
+﻿using FFMpegDownloader.Dialogs;
 using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Services;
 using FFMpegDownloader.ViewModels;
@@ -40,7 +40,12 @@ public sealed partial class App : Application
         services.AddSingleton<MainViewModel>()
                 .AddSingleton<GlobalOptionsViewModel>()
                 .AddScoped<DownloadOptionsViewModel>()
-                .AddScoped(DownloadItemViewModelFactory.Create);
+                .AddScoped<DownloadItemViewModel>();
+
+        // Dialogs
+        services.AddTransient<DeleteDownloadDialog>()
+                .AddTransient<DownloadOptionsDialog>()
+                .AddTransient<CurlImportDialog>();
 
         // Services
         services.AddSingleton<IFFMpegService, FFMpegService>()

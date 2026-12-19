@@ -2,9 +2,9 @@
 using CommunityToolkit.Mvvm.Input;
 using FFMpegDownloader.Dialogs;
 using FFMpegDownloader.Enums;
-using FFMpegDownloader.Factories;
 using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Models;
+using Microsoft.Extensions.DependencyInjection;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
@@ -168,7 +168,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand]
     private async Task ImportCurl()
     {
-        CurlImportDialog dialog = new(GlobalOptions);
+        CurlImportDialog dialog = ServiceProvider.GetRequiredService<CurlImportDialog>();
         ContentDialogResult result = await DialogService.ShowAsync(dialog, CancellationToken.None);
 
         if (result is not ContentDialogResult.Primary)
@@ -203,7 +203,10 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     /// <returns>Une instance de <see cref="DownloadItemViewModel"/></returns>
     private DownloadItemViewModel CreateDownload()
     {
-        DownloadItemViewModel download = DownloadItemViewModelFactory.Create(ServiceProvider);
+        IServiceScope scope = ServiceProvider.CreateScope();
+
+        // On crée le téléchargement via le scope
+        DownloadItemViewModel download = scope.ServiceProvider.GetRequiredService<DownloadItemViewModel>();
 
         download.DownloadStarted += () =>
         {
@@ -227,6 +230,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         download.Disposing += () =>
         {
             Downloads.Remove(download);
+            scope.Dispose();
         };
 
         return download;
