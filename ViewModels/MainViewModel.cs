@@ -168,7 +168,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand]
     private async Task ImportCurl()
     {
-        CurlImportDialog dialog = new();
+        CurlImportDialog dialog = new(GlobalOptions);
         ContentDialogResult result = await DialogService.ShowAsync(dialog, CancellationToken.None);
 
         if (result is not ContentDialogResult.Primary)

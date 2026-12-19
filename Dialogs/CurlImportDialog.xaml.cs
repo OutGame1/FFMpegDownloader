@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using FFMpegDownloader.ViewModels;
+using System.Windows;
 using Wpf.Ui.Controls;
 
 namespace FFMpegDownloader.Dialogs;
@@ -6,11 +7,11 @@ namespace FFMpegDownloader.Dialogs;
 public sealed partial class CurlImportDialog : ContentDialog
 {
 
-    public CurlImportDialog()
+    public CurlImportDialog(GlobalOptionsViewModel globalOptionsViewModel)
     {
         InitializeComponent();
 
-        if (Clipboard.ContainsText())
+        if (globalOptionsViewModel.AutoPasteCurlCommand && Clipboard.ContainsText())
         {
             string text = Clipboard.GetText();
             if (text.StartsWith("curl", StringComparison.OrdinalIgnoreCase))

@@ -50,6 +50,10 @@
                         <MenuItem Header='Automatiquement renseigner la métadonnée "Titre" avec le nom du fichier'
                                   IsCheckable="True"
                                   IsChecked="{Binding SetTitleWithFileName}" />
+
+                        <MenuItem Header='Automatiquement coller la commande cURL si disponible'
+                                  IsCheckable="True"
+                                  IsChecked="{Binding AutoPasteCurlCommand}" />
                     </ContextMenu>
                 </ui:DropDownButton.Flyout>
             </ui:DropDownButton>
