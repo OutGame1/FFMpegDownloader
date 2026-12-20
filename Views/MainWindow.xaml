@@ -20,7 +20,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Title="FFMpegDownloader"
+        <ui:TitleBar Title="FFMpegDownloader 1.1.0"
                      ShowMinimize="True"
                      ShowMaximize="True"
                      ShowClose="True"
