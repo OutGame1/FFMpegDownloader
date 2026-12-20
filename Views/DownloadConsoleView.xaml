@@ -23,7 +23,6 @@
             </Grid.ColumnDefinitions>
 
             <TextBlock Grid.Column="0"
-                       HorizontalAlignment="Left"
                        Text="Sortie FFMpeg"
                        FontSize="28"
                        FontWeight="Bold"
@@ -32,7 +31,6 @@
 
             <ui:DropDownButton Grid.Column="1"
                                DataContext="{Binding GlobalOptions}"
-                               HorizontalAlignment="Right"
                                Background="Transparent"
                                BorderThickness="0"
                                Padding="6"
@@ -40,7 +38,7 @@
                                VerticalAlignment="Bottom">
 
                 <ui:DropDownButton.Icon>
-                    <ui:SymbolIcon Symbol="SettingsChat24"
+                    <ui:SymbolIcon Symbol="WindowSettings20"
                                    Width="20"
                                    Height="20"
                                    FontSize="18" />

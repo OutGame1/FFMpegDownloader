@@ -22,7 +22,6 @@
             </Grid.ColumnDefinitions>
 
             <TextBlock Grid.Column="0"
-                       HorizontalAlignment="Left"
                        Text="Ajouter un téléchargement"
                        FontSize="28"
                        FontWeight="Bold"
@@ -31,18 +30,19 @@
 
             <ui:DropDownButton Grid.Column="1"
                                DataContext="{Binding GlobalOptions}"
-                               HorizontalAlignment="Right"
                                Background="Transparent"
                                BorderThickness="0"
                                Padding="6"
-                               ToolTip="Options des téléchargements"
+                               ToolTip="Options d'ajout des téléchargements"
                                VerticalAlignment="Bottom">
 
                 <ui:DropDownButton.Icon>
-                    <ui:SymbolIcon Symbol="Settings24"
-                                   Width="20"
-                                   Height="20"
-                                   FontSize="18" />
+                    <!-- https://github.com/lepoco/wpfui/issues/1232 -->
+                    <ui:FontIcon FontFamily="{StaticResource FluentSystemIcons}"
+                                 Glyph="&#xF021E;"
+                                 Width="20"
+                                 Height="20"
+                                 FontSize="18" />
                 </ui:DropDownButton.Icon>
 
                 <ui:DropDownButton.Flyout>
@@ -54,9 +54,6 @@
                         <MenuItem Header="Automatiquement coller la commande cURL si disponible"
                                   IsCheckable="True"
                                   IsChecked="{Binding AutoPasteCurlCommand}" />
-                        <MenuItem Header="Supprimer automatiquement les téléchargements terminés"
-                                  IsCheckable="True"
-                                  IsChecked="{Binding AutoRemoveCompletedDownloads}" />
                     </ContextMenu>
                 </ui:DropDownButton.Flyout>
             </ui:DropDownButton>
