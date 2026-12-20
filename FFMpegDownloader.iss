@@ -29,7 +29,7 @@ DisableProgramGroupPage=yes
 ; Remove the following line to run in administrative install mode (install for all users).
 PrivilegesRequired=lowest
 OutputDir="Generated Files"
-OutputBaseFilename=FFmpegDownloader-Setup
+OutputBaseFilename=FFMpegDownloader-Setup
 SetupIconFile=Assets\FFMpegDownloader.ico
 SolidCompression=yes
 WizardStyle=modern dynamic
