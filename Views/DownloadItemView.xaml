@@ -365,20 +365,29 @@
                              Height="6"
                              Margin="0,12,0,4" />
 
-                <!-- Temps traité -->
-                <TextBlock Grid.Row="3"
-                           Text="{Binding FormattedTime}"
-                           Foreground="#A1A7B0"
-                           FontSize="12"
-                           HorizontalAlignment="Left" />
+                <Grid Grid.Row="3"
+                      TextBlock.Foreground="#A1A7B0"
+                      TextBlock.FontSize="12"
+                      TextBlock.FontWeight="SemiBold">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                <!-- Pourcentage -->
-                <TextBlock Grid.Row="3"
-                           Text="{Binding Progress, StringFormat={}{0:F1}%}"
-                           Foreground="#A1A7B0"
-                           FontSize="12"
-                           HorizontalAlignment="Right" />
+                    <!-- Temps traité -->
+                    <TextBlock Grid.Column="0"
+                               Text="{Binding FormattedTime}" />
 
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding FormattedTotalBytes, StringFormat='Taille : {0}'}"
+                               ToolTip="La taille totale des médias référencés par une playlist .m3u8 ne peut pas être déterminée automatiquement."
+                               Margin="12,0,0,0" />
+
+                    <!-- Pourcentage -->
+                    <TextBlock Grid.Column="2"
+                               Text="{Binding Progress, StringFormat={}{0:F1}%}" />
+                </Grid>
             </Grid>
         </Grid>
     </Border>

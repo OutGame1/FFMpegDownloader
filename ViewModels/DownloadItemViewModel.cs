@@ -4,6 +4,7 @@ using FFMpegCore;
 using FFMpegDownloader.Dialogs;
 using FFMpegDownloader.Enums;
 using FFMpegDownloader.Factories;
+using FFMpegDownloader.Helpers;
 using FFMpegDownloader.Interfaces;
 using FFMpegDownloader.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -67,15 +68,19 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     public partial string OutputPath { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial double Progress { get; set; } = 0;
+    public partial double Progress { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FormattedTime))]
-    public partial TimeSpan CurrentTime { get; set; } = TimeSpan.Zero;
+    public partial TimeSpan CurrentTime { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FormattedTime))]
-    public partial TimeSpan TotalTime { get; set; } = TimeSpan.Zero;
+    public partial TimeSpan TotalTime { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FormattedTotalBytes))]
+    public partial long TotalBytes { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsPending))]
@@ -92,6 +97,10 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
     #region Propriétés calculées
 
     public string FormattedTime => $"{CurrentTime:hh\\:mm\\:ss} / {TotalTime:hh\\:mm\\:ss}";
+
+    public string FormattedTotalBytes => TotalBytes > 0
+        ? ByteHelper.GetBytesReadable(TotalBytes)
+        : "N/A";
 
     public string FileName => Path.GetFileName(OutputPath);
 
@@ -227,11 +236,14 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
             Progress = 0;
             CurrentTime = TimeSpan.Zero;
             TotalTime = TimeSpan.Zero;
+            TotalBytes = 0;
             ClearConsole();
             DownloadStarted?.Invoke();
 
             IMediaAnalysis analysis = await FFMpegService.AnalyseAsync(this, cancellationToken);
 
+            if (long.TryParse(analysis.Raw.Format.Size, out long size))
+                TotalBytes = size;
             TotalTime = analysis.Duration;
             Status = DownloadStatus.Downloading;
 
@@ -304,6 +316,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
         Progress = 0;
         CurrentTime = TimeSpan.Zero;
         TotalTime = TimeSpan.Zero;
+        TotalBytes = 0;
         ClearConsole();
     }
 
@@ -446,6 +459,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
         Progress = item.Progress;
         CurrentTime = item.CurrentTime;
         TotalTime = item.TotalTime;
+        TotalBytes = item.TotalBytes;
         Status = item.Status;
         Options.FromModel(item.Options);
     }
@@ -456,6 +470,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject, IDownloadR
         Progress,
         CurrentTime,
         TotalTime,
+        TotalBytes,
         Status,
         Options.ToModel()
     );

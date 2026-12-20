@@ -9,6 +9,7 @@ public sealed record DownloadItem(
     double Progress,
     TimeSpan CurrentTime,
     TimeSpan TotalTime,
+    long TotalBytes,
     DownloadStatus Status,
     DownloadOptions Options
 ) : IDownloadRequest

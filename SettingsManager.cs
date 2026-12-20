@@ -18,7 +18,7 @@ public static class SettingsManager
         {
             string json = File.ReadAllText(FilePath);
 
-            Settings = JsonSerializer.Deserialize<AppSettings>(json) ?? new();
+            Settings = JsonSerializer.Deserialize<AppSettings>(json, SerializerOptions) ?? new();
         }
         else
         {
